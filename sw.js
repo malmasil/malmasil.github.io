@@ -1,5 +1,5 @@
 // 오프라인 지원: 한 번 열면 인터넷 없이도 동작하도록 파일을 저장해 둔다
-const CACHE = 'malmasil-0.1.0-2612191351';
+const CACHE = 'malmasil-0.1.0-d1572d9';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'privacy.html',
   'js/app.js', 'js/dict.js', 'js/spell.js', 'js/game.js', 'js/store.js', 'js/speech.js',
