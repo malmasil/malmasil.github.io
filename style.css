@@ -1,0 +1,72 @@
+/* VOICE everyday, for older adults: calm, large, few choices
+   IDEA a village walk (마실): a green lane header, warm persimmon buttons
+   PICTURE the game card itself: one sentence, two big answer buttons
+   COLOUR white ground, village green #1d5c45, persimmon #e8752c, right green / wrong red
+   TYPE system Korean sans, large sizes in rem (root size set by 가−/가+)
+   LAYOUT one column everywhere, max 640px, tabs at top */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10140f);--ink:light-dark(#1b211d,#eef2ec);--soft:light-dark(#5a655d,#a9b5ab);--line:light-dark(#dde3dc,#2c3a30);--card:light-dark(#f4f7f2,#18211a);--green:light-dark(#1d5c45,#3f9b76);--onG:#ffffff;--persim:light-dark(#d9661f,#f08a3c);--right:light-dark(#1f8a52,#3ccf86);--wrong:light-dark(#c8392c,#ff6b5c)}
+html{font-size:20px}
+html[data-size="0"]{font-size:17px}html[data-size="2"]{font-size:23px}html[data-size="3"]{font-size:27px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere;overflow-x:clip}
+.pad{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top,.tabs,main,footer{max-width:680px;margin-inline:auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:8px}
+h1{margin:0;font-size:1.6rem;letter-spacing:-.02em;color:var(--green)}
+.size{display:flex;gap:6px}
+.size button{font:inherit;font-weight:700;font-size:.9rem;min-width:52px;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-block:6px 10px;position:sticky;top:0;background:var(--bg);z-index:3;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;font-weight:700;font-size:.95rem;min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;padding:4px}
+.tabs button[aria-selected=true]{background:var(--green);border-color:var(--green);color:var(--onG)}
+main{padding-block:16px 24px}
+.panel[hidden]{display:none}
+.lbl{display:block;font-weight:700;margin-bottom:6px}
+.ask{margin-bottom:14px}
+.row{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+input,textarea{font:inherit;font-size:1.05rem;flex:1 1 5em;min-height:60px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{resize:vertical;margin-bottom:8px}
+input:focus,textarea:focus{outline:3px solid var(--persim);outline-offset:0;border-color:var(--persim)}
+.go,.mic,.big,.chip,.opt{font:inherit;cursor:pointer}
+.go{min-height:60px;min-width:4em;border-radius:14px;border:0;background:var(--persim);color:#fff;font-weight:700;font-size:1.05rem;padding:0 18px}
+.go.wide{flex:1}
+.mic{min-height:60px;min-width:60px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:1rem;padding:0 12px}
+.mic.on{background:var(--wrong);color:#fff;border-color:var(--wrong)}
+.big{display:block;width:100%;min-height:72px;border-radius:18px;border:0;background:var(--green);color:var(--onG);font-weight:700;font-size:1.2rem;margin-top:14px}
+.big.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-block:8px}
+.chip{min-height:52px;padding:6px 16px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-size:1rem}
+.chip.on{border-color:var(--green);background:var(--green);color:var(--onG)}
+.card{border:2px solid var(--line);border-radius:18px;padding:16px;background:var(--card);margin-block:10px}
+.card h3{margin:0 0 6px;font-size:1.3rem}
+.card .hanja{color:var(--soft);font-weight:400;font-size:1rem}
+.card p{margin:6px 0}
+.ex{display:flex;gap:10px;align-items:center;font-weight:700;font-size:1.1rem;margin-top:8px}
+.ex span{flex:1}
+.say{flex:none;min-width:56px;min-height:56px;border-radius:50%;border:2px solid var(--green);background:var(--bg);color:var(--green);font-size:1.3rem;cursor:pointer}
+.sub{font-size:1.1rem;margin:24px 0 4px}
+.note{color:var(--soft);font-size:.85rem}
+.fix{color:var(--wrong);text-decoration:line-through}
+.ok{color:var(--right);font-weight:700}
+mark{background:light-dark(#ffe7a8,#5a4a12);color:inherit;border-radius:4px;padding:0 2px}
+/* 놀이 */
+.gtop{display:flex;justify-content:space-between;align-items:center;color:var(--soft)}
+.dots{display:flex;gap:8px}.dots i{width:16px;height:16px;border-radius:50%;background:var(--line)}
+.dots i.o{background:var(--right)}.dots i.x{background:var(--wrong)}.dots i.now{outline:3px solid var(--persim);outline-offset:2px}
+.gq{font-size:1.5rem;font-weight:700;line-height:1.4;margin:18px 0}
+.opts{display:grid;gap:12px}
+.opt{min-height:84px;border-radius:20px;border:3px solid var(--line);background:var(--card);color:var(--ink);font-size:1.4rem;font-weight:700;padding:10px}
+.opt.right{background:var(--right);border-color:var(--right);color:#fff}
+.opt.wrong{background:var(--wrong);border-color:var(--wrong);color:#fff}
+.res{border-radius:18px;padding:14px 16px;background:var(--card);border:2px solid var(--line);margin-top:14px;font-size:1.05rem}
+.res b{display:block;font-size:1.3rem}
+.hero{text-align:center;padding-block:10px}
+.hero .ox{font-size:4rem;font-weight:800;color:var(--green);letter-spacing:.1em;line-height:1.1}
+.hero p{font-size:1.15rem;margin:8px 0}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stat div{border:2px solid var(--line);border-radius:16px;padding:10px 4px;background:var(--card)}
+.stat b{display:block;font-size:1.6rem;color:var(--green)}
+.list{padding-left:1.2em}.list li{margin:6px 0}
+footer{padding-block:8px calc(16px + env(safe-area-inset-bottom,0px));text-align:center}
+footer a{color:inherit}
+@media(min-width:600px){.opts{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:no-preference){.opt,.tabs button,.go{transition:background .15s,border-color .15s}}
