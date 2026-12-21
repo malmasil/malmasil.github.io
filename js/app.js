@@ -1,11 +1,11 @@
 // 말마실 화면: 놀이 / 낱말 뜻 / 맞춤법 / 내 기록
 import { findWords, suggest, categories } from './dict.js';
 import { compileRules, checkSpelling } from './spell.js';
-import { pickRound, recordAnswer, recordRoundStart, recordRoundEnd, cheer, ROUND } from './game.js';
+import { pickRound, recordAnswer, recordRoundStart, recordRoundEnd, cheer, makeWordQuestions, ROUND } from './game.js';
 import * as store from './store.js';
 import { speak, canSpeak, listen, canListen } from './speech.js';
 
-const VERSION = '0.1.0-d1572d9';
+const VERSION = '0.1.0-e29530d';
 const $ = s => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props);
@@ -186,7 +186,9 @@ async function boot() {
   $('#ver').textContent = '버전 ' + VERSION;
   $('#spellNote').textContent = '';
   const get = n => fetch(`data/${n}.json`).then(r => r.json());
-  [DICT, BANK] = await Promise.all([get('dict'), get('game-bank')]);
+  const [dict, bank] = await Promise.all([get('dict'), get('game-bank')]);
+  DICT = dict;
+  BANK = [...bank, ...makeWordQuestions(dict, bank)];
   RULES = compileRules(await get('spell-rules'));
   $('#spellNote').textContent = `자주 틀리는 말 ${RULES.length}가지를 확인해요. 모든 맞춤법을 검사하지는 못해요.`;
   renderCats();
