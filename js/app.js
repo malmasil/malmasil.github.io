@@ -5,7 +5,7 @@ import { pickRound, recordAnswer, recordRoundStart, recordRoundEnd, cheer, makeW
 import * as store from './store.js';
 import { speak, canSpeak, listen, canListen } from './speech.js';
 
-const VERSION = '0.1.0-e29530d';
+const VERSION = '0.1.0-a97ada8';
 const $ = s => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props);
