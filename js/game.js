@@ -11,8 +11,8 @@ function shuffle(a, rand = Math.random) {
   return b;
 }
 
-// 한 판 구성: 맞춤법 3문제 + 낱말 2문제 (한쪽 문제가 모자라면 다른 쪽으로 채움)
-export const MIX = { 맞춤법: 3, 낱말: 2 };
+// 한 판 구성: 맞춤법 2 + 낱말 2 + 한자 1 (한쪽 문제가 모자라면 다른 쪽으로 채움)
+export const MIX = { 맞춤법: 2, 낱말: 2, 한자: 1 };
 const AGAIN = 2; // 한 판에 다시 내는 틀린 문제 최대 개수
 
 // 한 판 문제 고르기: 틀린 문제 최대 2개 + 종류별로 아직 안 푼 문제.
@@ -72,6 +72,55 @@ export function makeWordQuestions(dict, bank = [], rand = Math.random) {
       q, right: d.m, wrong: other.m,
       why: `${d.w}${d.h ? `(${d.h})` : ''}: ${d.m}. 예) ${d.e}`,
       kind: '낱말', auto: true,
+    });
+  }
+  return out;
+}
+
+// 사전의 한자 풀이("決 결단할 결 + 濟 건널 제")를 글자별로 모은다.
+// readings: 이 글자의 뜻과 소리 (不처럼 낱말에 따라 소리가 다르면 여러 개), words: 이 글자가 든 낱말
+export function hanjaChars(dict) {
+  const map = new Map();
+  for (const d of dict) {
+    if (!d.h) continue;
+    const parts = d.p.split('+').map(x => x.trim());
+    [...d.h].forEach((ch, i) => {
+      const m = (parts[i] || '').match(/^(\S)\s+(.+)\s+(\S)$/);
+      if (!m || m[1] !== ch) return;
+      const c = map.get(ch) || { ch, readings: [], words: [] };
+      const r = `${m[2]} ${m[3]}`;
+      map.set(ch, {
+        ch,
+        readings: c.readings.includes(r) ? c.readings : [...c.readings, r],
+        words: c.words.includes(d.w) ? c.words : [...c.words, d.w],
+      });
+    });
+  }
+  return [...map.values()];
+}
+
+// 한자 글자로 "무슨 글자일까요?" 문제를 만든다. 소리가 하나뿐인 글자만 쓴다.
+// 틀린 보기는 되도록 같은 낱말의 다른 글자(결제의 '濟')에서, 없으면 다른 글자에서 고른다.
+// 소리나 뜻이 정답과 같은 글자는 틀린 보기로 쓰지 않는다.
+export function makeHanjaQuestions(dict, rand = Math.random) {
+  const chars = hanjaChars(dict).filter(c => c.readings.length === 1);
+  const byCh = new Map(chars.map(c => [c.ch, c]));
+  const eum = r => r.slice(-1), hun = r => r.slice(0, -2);
+  const out = [];
+  for (const c of chars) {
+    const r = c.readings[0];
+    const ok = o => o !== c && eum(o.readings[0]) !== eum(r) && hun(o.readings[0]) !== hun(r);
+    const word = dict.find(d => d.w === c.words[0]);
+    const sib = [...word.h].map(x => byCh.get(x)).filter(o => o && ok(o));
+    const pool = sib.length ? sib : chars.filter(ok);
+    if (!pool.length) continue;
+    const other = pool[Math.floor(rand() * pool.length)];
+    out.push({
+      q: `${word.w}(${word.h})의 '${c.ch}'${topic(eum(r))} 무슨 글자일까요?`,
+      right: r, wrong: other.readings[0],
+      why: `${c.ch}(${r}): ${c.words.slice(0, 4).join(', ')}에 들어 있어요.`,
+      say: `${r}. ${c.words.slice(0, 4).join(', ')}`, // 듣기: 한자 없이 한글로만
+      kind: '한자', auto: true,
     });
   }
   return out;

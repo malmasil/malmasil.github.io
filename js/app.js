@@ -1,11 +1,11 @@
-// 말마실 화면: 놀이 / 낱말 뜻 / 맞춤법 / 내 기록
+// 말마실 화면: 놀이 / 낱말 뜻(한자 포함) / 맞춤법 / 내 기록
 import { findWords, suggest, categories } from './dict.js';
 import { compileRules, checkSpelling } from './spell.js';
-import { pickRound, recordAnswer, recordRoundStart, recordRoundEnd, cheer, makeWordQuestions, ROUND } from './game.js';
+import { pickRound, recordAnswer, recordRoundStart, recordRoundEnd, cheer, makeWordQuestions, makeHanjaQuestions, hanjaChars, ROUND } from './game.js';
 import * as store from './store.js';
 import { speak, canSpeak, listen, canListen } from './speech.js';
 
-const VERSION = '0.1.0-a97ada8';
+const VERSION = '0.1.0-c54da95';
 const $ = s => document.querySelector(s);
 const el = (tag, props = {}, ...kids) => {
   const e = Object.assign(document.createElement(tag), props);
@@ -13,7 +13,7 @@ const el = (tag, props = {}, ...kids) => {
   return e;
 };
 
-let DICT = [], RULES = [], BANK = [];
+let DICT = [], RULES = [], BANK = [], CHARS = new Map();
 let prog = store.load();
 const commit = p => { prog = p; store.save(prog); };
 
@@ -72,7 +72,7 @@ function pick(choice, box) {
     if (b.textContent === q.right) b.classList.add('right'); else if (b.textContent === choice) b.classList.add('wrong');
   });
   commit(recordAnswer(prog, q, ok));
-  const full = q.q.includes('___') ? q.q.replace(/_{2,}/, q.right) : `${q.q} ${q.right}`;
+  const full = q.say ? q.say : q.q.includes('___') ? q.q.replace(/_{2,}/, q.right) : `${q.q} ${q.right}`;
   const res = el('div', { className: 'res' },
     el('b', { textContent: ok ? ['맞았어요!', '정답이에요!', '잘하셨어요!'][G.i % 3] : '아깝네요!' }),
     el('span', { textContent: (ok ? '' : `맞는 말은 '${q.right}'예요. `) + (q.why || '') }));
@@ -98,8 +98,21 @@ function wordCard(d) {
   return el('div', { className: 'card' },
     el('h3', {}, d.w, d.h ? el('span', { className: 'hanja', textContent: ` (${d.h})` }) : null),
     el('p', {}, el('b', { textContent: '뜻: ' }), d.m),
-    el('p', { textContent: d.h ? `한자 풀이: ${d.p}` : '순우리말이에요.' }),
+    d.h ? hanjaRows(d) : el('p', { textContent: '순우리말이에요.' }),
     el('div', { className: 'ex' }, el('span', { textContent: d.e }), sayBtn(`${d.w}. ${d.m}. ${d.e}`)));
+}
+// 한자를 한 글자씩: 큰 글자, 뜻과 소리, 같은 글자가 든 다른 낱말
+function hanjaRows(d) {
+  const parts = d.p.split('+').map(x => x.trim());
+  return el('div', { className: 'hj' }, ...[...d.h].map((ch, i) => {
+    const others = ((CHARS.get(ch) || {}).words || []).filter(w => w !== d.w).slice(0, 4);
+    return el('div', { className: 'hjrow' },
+      el('span', { className: 'hjch', textContent: ch, lang: 'ko-Hani' }),
+      el('div', {},
+        el('b', { textContent: parts[i].slice(ch.length).trim() }),
+        others.length ? el('div', { className: 'chips' }, el('span', { className: 'note', textContent: '같은 글자:' }),
+          ...others.map(w => el('button', { className: 'chip', textContent: w, onclick: () => { $('#wordInp').value = w; lookup(w); } }))) : null));
+  }));
 }
 function lookup(text) {
   const out = $('#wordOut');
@@ -188,7 +201,8 @@ async function boot() {
   const get = n => fetch(`data/${n}.json`).then(r => r.json());
   const [dict, bank] = await Promise.all([get('dict'), get('game-bank')]);
   DICT = dict;
-  BANK = [...bank, ...makeWordQuestions(dict, bank)];
+  CHARS = new Map(hanjaChars(dict).map(c => [c.ch, c]));
+  BANK = [...bank, ...makeWordQuestions(dict, bank), ...makeHanjaQuestions(dict)];
   RULES = compileRules(await get('spell-rules'));
   $('#spellNote').textContent = `자주 틀리는 말 ${RULES.length}가지를 확인해요. 모든 맞춤법을 검사하지는 못해요.`;
   renderCats();

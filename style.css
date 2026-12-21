@@ -70,3 +70,8 @@ footer{padding-block:8px calc(16px + env(safe-area-inset-bottom,0px));text-align
 footer a{color:inherit}
 @media(min-width:600px){.opts{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:no-preference){.opt,.tabs button,.go{transition:background .15s,border-color .15s}}
+.hj{display:grid;gap:10px;margin-block:10px}
+.hjrow{display:flex;gap:12px;align-items:flex-start}
+.hjch{flex:none;width:2.6rem;height:2.6rem;display:grid;place-items:center;font-size:2rem;line-height:1;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
+.hjrow b{font-size:1.15rem}
+.hjrow .chips{align-items:center;margin-block:4px}
