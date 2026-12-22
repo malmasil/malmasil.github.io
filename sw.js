@@ -1,8 +1,8 @@
 // 오프라인 지원: 한 번 열면 인터넷 없이도 동작하도록 파일을 저장해 둔다
-const CACHE = 'malmasil-0.1.0-2276c07';
+const CACHE = 'malmasil-0.1.0-9e7e034';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'privacy.html',
-  'js/app.js', 'js/dict.js', 'js/spell.js', 'js/game.js', 'js/store.js', 'js/speech.js',
+  'js/app.js', 'js/art.js', 'js/dict.js', 'js/spell.js', 'js/game.js', 'js/store.js', 'js/speech.js',
   'js/review.js', 'js/lang.js',
   'data/dict.json', 'data/spell-rules.json', 'data/game-bank.json',
   'data/hanja.json', 'data/sayings.json', 'data/ja.json', 'data/zh.json', 'data/en.json',

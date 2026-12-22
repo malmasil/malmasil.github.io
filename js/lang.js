@@ -42,7 +42,7 @@ const sentenceQuestions = list => list.flatMap(v => {
   const b = { ...base(v), hint: '', src: v.main, why: `${v.main} — ${v.m}` };
   if (v.b) return [
     { ...b, kind: '문장', q: `${NAME[v.lang]} 문장 ${v.main}: 무슨 뜻일까요?`, ask: '무슨 뜻일까요?', right: v.m, wrong: v.mw },
-    { ...b, kind: '빈칸', q: `${NAME[v.lang]} 빈칸 ${v.main}: 무엇이 들어갈까요?`, main: v.main.replace(v.b, '＿＿'), full: v.main,
+    { ...b, kind: '빈칸', q: `${NAME[v.lang]} 빈칸 ${v.main}: 무엇이 들어갈까요?`, main: v.main.replace(v.b, '____'), full: v.main,
       ask: `'${v.m}' — 이런 뜻이 되게 빈칸에 들어갈 말을 고르세요.`, right: v.b, wrong: v.bw, foreign: true },
   ];
   return [

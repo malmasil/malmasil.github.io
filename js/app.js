@@ -5,21 +5,22 @@ import { pickRound, recordAnswer, recordRoundStart, recordRoundEnd, cheer, makeW
 import * as store from './store.js';
 import { speak, canSpeak, canSpeakLang, onVoices, listen, canListen } from './speech.js';
 import { today, daysBetween, dueQuestions, addDay, weekDays, suggestLevel, LEVELS } from './review.js';
+import { icon, lane } from './art.js';
 import { vocab, makeLangQuestions, findVocab, VOICE } from './lang.js';
 
-const VERSION = '0.1.0-2276c07';
+const VERSION = '0.1.0-9e7e034';
 
 // 언어별 이름과 탭. 문제가 준비된 언어만 둔다 (준비 안 된 언어는 홈에 보이지 않음).
 const LANGS = {
-  ko: { name: '우리말', desc: '맞춤법과 생활 낱말', tabs: ['game', 'word', 'spell', 'set'],
+  ko: { badge: '가', name: '우리말', desc: '맞춤법과 생활 낱말', tabs: ['game', 'word', 'spell', 'set'],
     mark: 'O X', how: '맞는 말을 누르세요.' },
-  hanja: { name: '한자', desc: '낱말 속 한자의 뜻과 소리', tabs: ['game', 'char', 'set'],
+  hanja: { badge: '漢', name: '한자', desc: '낱말 속 한자의 뜻과 소리', tabs: ['game', 'char', 'set'],
     mark: '漢字', how: '한자를 보고 맞는 뜻과 소리를 누르세요.' },
-  ja: { name: '일본어', desc: '아는 한자어로 배우는 일본어', tabs: ['game', 'vocab', 'set'],
+  ja: { badge: 'あ', name: '일본어', desc: '아는 한자어로 배우는 일본어', tabs: ['game', 'vocab', 'set'],
     mark: 'あ', how: '일본어를 보고 맞는 말을 누르세요.' },
-  zh: { name: '중국어', desc: '아는 한자어로 배우는 중국어', tabs: ['game', 'vocab', 'set'],
+  zh: { badge: '中', name: '중국어', desc: '아는 한자어로 배우는 중국어', tabs: ['game', 'vocab', 'set'],
     mark: '中', how: '중국어를 보고 맞는 말을 누르세요.' },
-  en: { name: '영어', desc: '가게와 휴대폰에서 보는 영어', tabs: ['game', 'vocab', 'set'],
+  en: { badge: 'A', name: '영어', desc: '가게와 휴대폰에서 보는 영어', tabs: ['game', 'vocab', 'set'],
     mark: 'ABC', how: '영어를 보고 맞는 뜻을 누르세요.' },
 };
 const TAB_NAMES = { game: '놀이', word: '낱말 뜻', spell: '맞춤법', char: '글자', vocab: '낱말', set: '설정' };
@@ -82,6 +83,7 @@ function render() {
   LANG = lang; TAB = tab;
   $('#home').hidden = !!lang;
   $('#back').hidden = !lang;
+  document.body.dataset.at = lang || 'home';
   $('#tabs').hidden = !lang;
   $('#title').replaceChildren('말마실', lang ? el('span', { className: 'where', textContent: ` · ${LANGS[lang].name}` }) : '');
   document.querySelectorAll('.panel').forEach(p => { p.hidden = !lang || p.id !== 'tab-' + tab; });
@@ -101,7 +103,7 @@ function weekBox() {
   const week = weekDays(prog.days, today()), n = week.filter(Boolean).length;
   return el('div', { className: 'week' },
     el('p', { textContent: n ? `이번 주 ${n}일 공부하셨어요` : '이번 주 첫 공부를 시작해 볼까요?' }),
-    el('div', { className: 'days', ariaHidden: 'true' }, ...week.map((on, i) => el('span', { className: on ? 'on' : '', textContent: '월화수목금토일'[i] }))));
+    el('div', { className: 'days', ariaHidden: 'true' }, ...week.map((on, i) => el('span', { className: on ? 'on' : '', textContent: '월화수목금토일'[i] }))), lane());
 }
 function renderHome() {
   $('#home').replaceChildren(
@@ -110,7 +112,8 @@ function renderHome() {
     ...Object.entries(LANGS).map(([k, L]) => {
       const due = dueCount(k);
       const b = el('button', { className: 'lang', type: 'button', onclick: () => go(k, 'game', true) },
-        el('b', { textContent: L.name }), due ? el('em', { className: 'due', textContent: `복습 ${due}개` }) : null, el('span', { textContent: L.desc }));
+        el('i', { className: 'badge', textContent: L.badge, ariaHidden: 'true' }),
+        el('span', { className: 'lname' }, el('b', { textContent: L.name }), due ? el('em', { className: 'due', textContent: `복습 ${due}개` }) : null, el('span', { textContent: L.desc })), icon('next'));
       b.dataset.lang = k;
       return b;
     }));
@@ -121,7 +124,7 @@ function renderTabs() {
   const nav = $('#tabs');
   nav.style.gridTemplateColumns = `repeat(${tabs.length},minmax(0,1fr))`;
   nav.replaceChildren(...tabs.map(t => {
-    const b = el('button', { type: 'button', textContent: TAB_NAMES[t], onclick: () => go(LANG, t) });
+    const b = el('button', { type: 'button', onclick: () => go(LANG, t) }, icon(t), TAB_NAMES[t]);
     b.setAttribute('role', 'tab');
     b.dataset.tab = t;
     b.setAttribute('aria-selected', String(t === TAB));
@@ -129,9 +132,9 @@ function renderTabs() {
   }));
 }
 
-const sayBtn = text => canSpeak ? el('button', { className: 'say', type: 'button', textContent: '🔊', ariaLabel: '소리로 듣기', onclick: () => speak(text) }) : null;
+const sayBtn = text => canSpeak ? el('button', { className: 'say', type: 'button', ariaLabel: '소리로 듣기', onclick: () => speak(text) }, icon('say')) : null;
 // 다른 나라 말 듣기: 이 기기에 그 나라 목소리가 있을 때만
-const sayLangBtn = (text, voice) => canSpeakLang(voice) ? el('button', { className: 'say', type: 'button', textContent: '🔊', ariaLabel: '소리로 듣기', onclick: () => speak(text, { lang: voice, rate: 0.8 }) }) : null;
+const sayLangBtn = (text, voice) => canSpeakLang(voice) ? el('button', { className: 'say', type: 'button', ariaLabel: '소리로 듣기', onclick: () => speak(text, { lang: voice, rate: 0.8 }) }, icon('say')) : null;
 
 // ---------- 놀이 ----------
 let G = null;
@@ -169,7 +172,7 @@ const wordBox = (q, main, hint) => el('div', { className: 'gword' + (main.length
 function listenBox(q) {
   const play = () => speak(q.say, { lang: q.voice, rate: 0.8 });
   const box = el('div', { className: 'gword ear' },
-    el('button', { className: 'big', id: 'gListen', type: 'button', textContent: '🔊 다시 듣기', onclick: play }),
+    el('button', { className: 'big', id: 'gListen', type: 'button', onclick: play }, icon('say'), '다시 듣기'),
     el('button', { className: 'big alt', id: 'gRead', type: 'button', textContent: '글자로 보기', onclick: () => box.replaceWith(wordBox(q, q.main)) }));
   play();
   return box;
@@ -229,7 +232,7 @@ function answered(ok) {
   const word = game.querySelector('.gword');
   if (word && q.lv > 1) word.replaceWith(wordBox(q, q.full || q.main, q.hint));
   const full = q.say ? q.say : q.q.includes('___') ? q.q.replace(/_{2,}/, q.right) : `${q.q} ${q.right}`;
-  const res = el('div', { className: 'res' },
+  const res = el('div', { className: 'res ' + (ok ? 'good' : 'bad') },
     el('b', { textContent: ok ? ['맞았어요!', '정답이에요!', '잘하셨어요!'][G.i % 3] : '아깝네요!' }),
     el('span', { textContent: (ok ? '' : q.parts ? '맞는 순서: ' : `맞는 말은 '${q.right}'예요. `) + (q.why || '') }));
   const foreign = q.voice && q.voice !== 'ko-KR', shown = q.full || q.main;
@@ -253,7 +256,7 @@ function endRound() {
     el('button', { className: 'big alt', type: 'button', textContent: '그냥 있을래요', onclick: () => ask.remove() })) : null;
   window.scrollTo(0, 0);
   fill(game, ask, el('div', { className: 'hero' },
-    el('div', { className: 'ox', textContent: `${score} / ${n}` }),
+    el('div', { className: 'ox score', textContent: `${score} / ${n}` }),
     el('p', { textContent: cheer(score, n) }),
     el('button', { className: 'big', id: 'gAgain', textContent: '한 판 더', onclick: startRound }),
     el('button', { className: 'big alt', textContent: '처음으로', onclick: gameHome })));
@@ -317,10 +320,10 @@ $('#spellForm').onsubmit = e => {
   const { fixed, found } = checkSpelling(RULES, text);
   const out = $('#spellOut');
   if (!found.length) {
-    out.replaceChildren(el('div', { className: 'card' }, el('p', { className: 'ok', textContent: '👍 자주 틀리는 말은 보이지 않아요.' })));
+    out.replaceChildren(el('div', { className: 'card' }, el('p', { className: 'ok', textContent: '자주 틀리는 말은 보이지 않아요.' })));
   } else {
     out.replaceChildren(el('div', { className: 'card' },
-      el('p', { className: 'ok', textContent: '👍 잘 쓰셨어요. 몇 군데만 고쳤어요.' }),
+      el('p', { className: 'ok', textContent: '잘 쓰셨어요. 몇 군데만 고쳤어요.' }),
       el('p', {}, el('b', { textContent: '고친 글' })),
       el('div', { className: 'ex' }, el('span', { textContent: fixed }), sayBtn(fixed)),
       el('p', {}, el('b', { textContent: '고친 곳' })),
@@ -421,7 +424,9 @@ function renderVocab() {
 }
 
 // ---------- 말로 입력 ----------
+$('#back').prepend(icon('back'));
 document.querySelectorAll('[data-mic]').forEach(b => {
+  b.prepend(icon('mic'));
   b.hidden = !canListen;
   b.onclick = async () => {
     const target = document.getElementById(b.dataset.mic);
