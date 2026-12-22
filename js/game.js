@@ -1,4 +1,5 @@
 // 놀이 "맞는 말 고르기": 문제 고르기와 기록 계산 (화면과 분리된 순수 함수)
+// 기록(prog)은 언어 하나의 기록 {game, missed, seen} 이다 (store.langProg)
 
 export const ROUND = 5;
 
@@ -11,8 +12,9 @@ function shuffle(a, rand = Math.random) {
   return b;
 }
 
-// 한 판 구성: 맞춤법 2 + 낱말 2 + 한자 1 (한쪽 문제가 모자라면 다른 쪽으로 채움)
-export const MIX = { 맞춤법: 2, 낱말: 2, 한자: 1 };
+// 한 판 구성 (언어별): 한쪽 문제가 모자라면 다른 쪽으로 채움
+export const MIXES = { ko: { 맞춤법: 3, 낱말: 2 }, hanja: { 한자: 5 } };
+export const MIX = MIXES.ko;
 const AGAIN = 2; // 한 판에 다시 내는 틀린 문제 최대 개수
 
 // 한 판 문제 고르기: 틀린 문제 최대 2개 + 종류별로 아직 안 푼 문제.

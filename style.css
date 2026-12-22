@@ -2,8 +2,8 @@
    IDEA a village walk (마실): a green lane header, warm persimmon buttons
    PICTURE the game card itself: one sentence, two big answer buttons
    COLOUR white ground, village green #1d5c45, persimmon #e8752c, right green / wrong red
-   TYPE system Korean sans, large sizes in rem (root size set by 가−/가+)
-   LAYOUT one column everywhere, max 640px, tabs at top */
+   TYPE system Korean sans, large sizes in rem (root size set in 설정)
+   LAYOUT home picks a language; each language has its own tabs at top; one column, max 680px */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#10140f);--ink:light-dark(#1b211d,#eef2ec);--soft:light-dark(#5a655d,#a9b5ab);--line:light-dark(#dde3dc,#2c3a30);--card:light-dark(#f4f7f2,#18211a);--green:light-dark(#1d5c45,#3f9b76);--onG:#ffffff;--persim:light-dark(#d9661f,#f08a3c);--right:light-dark(#1f8a52,#3ccf86);--wrong:light-dark(#c8392c,#ff6b5c)}
 html{font-size:20px}
 html[data-size="0"]{font-size:17px}html[data-size="2"]{font-size:23px}html[data-size="3"]{font-size:27px}
@@ -11,10 +11,13 @@ html[data-size="0"]{font-size:17px}html[data-size="2"]{font-size:23px}html[data-
 body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere;overflow-x:clip}
 .pad{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .top,.tabs,main,footer{max-width:680px;margin-inline:auto}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:8px}
+.top{display:flex;align-items:center;gap:12px;padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:8px}
 h1{margin:0;font-size:1.6rem;letter-spacing:-.02em;color:var(--green)}
-.size{display:flex;gap:6px}
-.size button{font:inherit;font-weight:700;font-size:.9rem;min-width:52px;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+h1 .where{color:var(--ink);font-size:1.2rem}
+.back{font:inherit;font-weight:700;font-size:1rem;min-height:52px;padding:0 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;flex:none}
+.size{display:flex;gap:10px;align-items:center}
+.size b{flex:1;text-align:center;font-size:1.1rem}
+.size button{font:inherit;font-weight:700;font-size:1.1rem;min-width:72px;min-height:60px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding-block:6px 10px;position:sticky;top:0;background:var(--bg);z-index:3;border-bottom:1px solid var(--line)}
 .tabs button{font:inherit;font-weight:700;font-size:.95rem;min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;padding:4px}
 .tabs button[aria-selected=true]{background:var(--green);border-color:var(--green);color:var(--onG)}
@@ -75,3 +78,15 @@ footer a{color:inherit}
 .hjch{flex:none;width:2.6rem;height:2.6rem;display:grid;place-items:center;font-size:2rem;line-height:1;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
 .hjrow b{font-size:1.15rem}
 .hjrow .chips{align-items:center;margin-block:4px}
+.size button:disabled{opacity:.4;cursor:default}
+.sub.first{margin-top:4px}
+/* 홈: 언어 고르기 */
+.lead{font-size:1.3rem;font-weight:700;margin:4px 0 12px}
+.lang{display:block;width:100%;text-align:left;font:inherit;cursor:pointer;min-height:96px;padding:14px 20px;margin-bottom:14px;border-radius:20px;border:3px solid var(--green);background:var(--card);color:var(--ink)}
+.lang b{display:block;font-size:1.6rem;color:var(--green)}
+.lang span{color:var(--soft)}
+/* 한자: 글자 */
+.hjch.large{width:4rem;height:4rem;font-size:3.2rem}
+.reading{display:block;font-size:1.3rem}
+.hjgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(3.6rem,1fr));gap:8px}
+.hjbtn{font:inherit;font-size:1.9rem;line-height:1;min-height:3.6rem;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
