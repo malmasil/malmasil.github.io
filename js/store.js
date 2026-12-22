@@ -10,7 +10,7 @@ const LANG_EMPTY = Object.freeze({
   review: Object.freeze({}), seen: Object.freeze([]),
 });
 
-// langs: { ko: {game, review, seen}, hanja: {...} }, words: 찾아본 낱말, days: 공부한 날짜,
+// langs: { ko: {game, review, seen, level 고른 단계, recent 최근 3판 점수}, hanja: {...} }, words: 찾아본 낱말, days: 공부한 날짜,
 // settings: { size, lang(마지막 언어), tab(마지막 탭) }
 export const EMPTY = Object.freeze({
   langs: Object.freeze({}), words: Object.freeze([]), days: Object.freeze([]),

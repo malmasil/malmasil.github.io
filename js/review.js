@@ -27,6 +27,14 @@ export function reviewAnswer(review = {}, q, ok, day) {
   return step >= STEPS.length ? rest : { ...rest, [q.q]: { ...old, step, due: addDays(day, STEPS[step]) } };
 }
 
+// 단계: 최근 3판 점수로 다음(+1)이나 쉬운(-1) 단계를 권할지. 보기가 둘이라 찍어도 반은 맞으므로 기준을 높게 둔다.
+export const LEVELS = 3;
+export function suggestLevel(level, recent = []) {
+  if (recent.length < 3) return 0;
+  const sum = recent.reduce((a, b) => a + b, 0);
+  return sum >= 13 && level < LEVELS ? 1 : sum <= 8 && level > 1 ? -1 : 0;
+}
+
 export function addDay(days = [], day) {
   return days.includes(day) ? days : [...days, day].sort().slice(-60);
 }
