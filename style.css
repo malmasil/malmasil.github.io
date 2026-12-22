@@ -123,6 +123,7 @@ a{color:var(--green)}footer a{color:inherit}
 .hero .note{font-size:.95rem}
 .hero .lvnow{margin:12px auto}
 .hero .duenote{color:light-dark(#b94d0c,#ffb27a);font-weight:700}
+.lvpick{display:flex;flex-wrap:wrap;align-content:center;justify-content:space-between;align-items:baseline;gap:0 12px;padding-inline:20px;text-align:left}.lvpick span{font-size:1rem;font-weight:500}
 #lvUp{margin:0 0 18px;background:var(--card)}
 /* 순서 맞추기 */
 .oline,.opool{display:flex;flex-wrap:wrap;gap:10px}

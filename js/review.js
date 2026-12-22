@@ -30,7 +30,7 @@ export function reviewAnswer(review = {}, q, ok, day) {
 // 단계: 최근 3판(15문제) 점수로 다음(+1)이나 쉬운(-1) 단계를 권할지.
 // 보기가 많을수록 찍어서 맞히기 어려우므로 기준이 낮다. 우리말은 맞춤법 보기가 둘이라 조금 높다.
 export const LEVELS = 5;
-const UP = { all: [13, 12, 11, 11], ko: [13, 13, 13, 11] }, DOWN = { all: [0, 7, 6, 6, 6], ko: [0, 8, 8, 6, 7] };
+const UP = { all: [13, 12, 11, 11], ko: [13, 13, 12, 11] }, DOWN = { all: [0, 7, 6, 6, 6], ko: [0, 8, 7, 6, 6] };
 export function suggestLevel(level, recent = [], lang = '') {
   if (recent.length < 3) return 0;
   const sum = recent.reduce((a, b) => a + b, 0), i = level - 1;

@@ -3,6 +3,7 @@
 import { today } from './review.js';
 
 const KEY = 'malmasil:v1';
+const STAGE = 2; // 단계를 나누는 기준의 번호. 2: 학교급 (docs/decisions/0009)
 
 // 언어 하나의 놀이 기록
 const LANG_EMPTY = Object.freeze({
@@ -11,10 +12,10 @@ const LANG_EMPTY = Object.freeze({
 });
 
 // langs: { ko: {game, review, seen, level 고른 단계, recent 최근 3판 점수}, hanja: {...} }, words: 찾아본 낱말, days: 공부한 날짜,
-// settings: { size, lang(마지막 언어), tab(마지막 탭) }
+// stage: 단계 기준의 번호, settings: { size, lang(마지막 언어), tab(마지막 탭) }
 export const EMPTY = Object.freeze({
   langs: Object.freeze({}), words: Object.freeze([]), days: Object.freeze([]),
-  settings: Object.freeze({ size: 1 }),
+  settings: Object.freeze({ size: 1 }), stage: STAGE,
 });
 
 // 예전의 틀린 문제 목록(missed)은 오늘 복습할 문제로 옮긴다
@@ -33,7 +34,9 @@ export function load(storage = globalThis.localStorage, day = today()) {
     // 언어를 나누기 전의 기록(맨 위 game/missed/seen)은 우리말 기록으로 옮긴다
     if (p.game && !langs.ko) langs.ko = { game: p.game, missed: p.missed || [], seen: p.seen || [] };
     for (const k of Object.keys(langs)) langs[k] = upgrade(langs[k], day);
-    return { langs, words: p.words || [], days: p.days || [], settings: { ...EMPTY.settings, ...(p.settings || {}) } };
+    // 단계의 기준이 바뀌었으면 시작 단계를 다시 고르게 한다. 점수와 복습 기록은 그대로 둔다
+    if (p.stage !== STAGE) for (const k of Object.keys(langs)) { const { level, recent, ...rest } = langs[k]; langs[k] = rest; }
+    return { stage: STAGE, langs, words: p.words || [], days: p.days || [], settings: { ...EMPTY.settings, ...(p.settings || {}) } };
   } catch {
     return structuredClone(EMPTY);
   }

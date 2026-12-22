@@ -28,15 +28,17 @@ function shuffle(a, rand = Math.random) {
 }
 
 // 한 판 구성 (언어별): 한쪽 문제가 모자라면 다른 쪽으로 채움
-export const MIXES = { ko: { 맞춤법: 3, 낱말: 2 }, hanja: { 한자: 5 }, ja: { 뜻: 2, 읽기: 1, 표현: 2 }, zh: { 뜻: 2, 비교: 1, 표현: 2 }, en: { 뜻: 3, 표현: 2 } };
-const SENTENCE = { 4: { 문장: 3, 빈칸: 2 }, 5: { 듣기: 3, 순서: 2 } };
-const LV_MIXES = { // 단계에 따라 구성이 다른 것
-  ko: { 4: { 속담: 3, 관용구: 2 }, 5: { 사자성어: 3, 맞춤법: 2 } },
-  hanja: { 4: { 거꾸로: 5 }, 5: { 성어: 5 } },
-  ja: { 1: { 뜻: 5 }, ...SENTENCE }, zh: { 1: { 뜻: 5 }, ...SENTENCE }, en: { 1: { 뜻: 4, 읽기: 1 }, ...SENTENCE },
+// 단계 기준은 학교급이다: 1 입문(영아기·유아기), 2 초급(초등), 3 중급(중등), 4 고급(고등), 5 특급(대학 이상)
+const KID = { 영아: 2, 유아: 3 }, NEWS = { 문장: 2, 빈칸: 1, 순서: 2 };
+export const MIXES = {
+  ko: { 1: KID, 2: { 맞춤법: 3, 속담: 2 }, 3: { 맞춤법: 2, 관용구: 2, 낱말: 1 }, 4: { 낱말: 3, 사자성어: 2 }, 5: { 낱말: 2, 맞춤법: 2, 사자성어: 1 } },
+  hanja: { 1: KID, 2: { 한자: 3, 거꾸로: 2 }, 3: { 한자: 3, 거꾸로: 2 }, 4: { 한자: 2, 거꾸로: 2, 성어: 1 }, 5: { 한자: 2, 거꾸로: 1, 성어: 2 } },
+  ja: { 1: KID, 2: { 뜻: 2, 읽기: 1, 표현: 2 }, 3: { 뜻: 1, 문장: 1, 빈칸: 1, 듣기: 1, 순서: 1 }, 4: { 뜻: 1, 읽기: 1, 문장: 1, 듣기: 2 }, 5: NEWS },
+  zh: { 1: KID, 2: { 뜻: 3, 표현: 2 }, 3: { 뜻: 1, 비교: 1, 문장: 1, 빈칸: 1, 순서: 1 }, 4: { 뜻: 1, 비교: 1, 문장: 1, 듣기: 2 }, 5: NEWS },
+  en: { 1: KID, 2: { 뜻: 2, 읽기: 1, 표현: 2 }, 3: { 뜻: 1, 문장: 1, 빈칸: 1, 듣기: 1, 순서: 1 }, 4: { 뜻: 2, 문장: 1, 듣기: 2 }, 5: NEWS },
 };
-export const mixFor = (lang, level) => (LV_MIXES[lang] || {})[level] || MIXES[lang];
-export const MIX = MIXES.ko;
+export const mixFor = (lang, level) => MIXES[lang][level || 1];
+export const MIX = MIXES.ko[3];
 const AGAIN = 3; // 한 판에 내는 복습 문제 최대 개수 (새 문제가 없으면 더 낸다)
 
 // 한 판 문제 고르기: 복습할 때가 된 문제 최대 3개 + 종류별로 아직 안 푼 문제.
@@ -188,33 +190,34 @@ export function makeHanjaQuestions(dict, rand = Math.random, levelOf = () => 2) 
   return out;
 }
 
-// 입문 글자(data/hanja.json 의 basic)로 "무슨 글자일까요?" 문제
+// 직접 고른 글자(data/hanja.json 의 basic)로 "무슨 글자일까요?" 문제. age: 1 영아기, 2 유아기 (입문만)
+export const AGE = ['', '영아', '유아'];
 export function makeBasicHanja(basic, rand = Math.random) {
   const eum = r => r.slice(-1), hun = r => r.slice(0, -2);
   return basic.map(x => {
-    const ok = o => eum(o.r) !== eum(x.r) && hun(o.r) !== hun(x.r);
-    const pool = basic.filter(o => o.c === x.c && ok(o));
+    const ok = o => o.lv === x.lv && eum(o.r) !== eum(x.r) && hun(o.r) !== hun(x.r);
+    const same = basic.filter(ok);
     return {
       q: `'${x.ch}'${topic(eum(x.r))} 무슨 글자일까요?`, ask: '무슨 글자일까요?', main: x.ch, tag: 'ko-Hani', voice: 'ko-KR', hint: '',
-      ch: x.ch, right: x.r, wrong: pool[Math.floor(rand() * pool.length)].r,
+      ch: x.ch, right: x.r, wrong: pickWrong(x.r, [same.filter(o => o.c === x.c), same].map(p => p.map(o => o.r)), wrongCount(x.lv), rand),
       why: `${x.ch}(${x.r}): ${x.w}(${x.h})에 들어 있어요.`, say: `${x.r}. ${x.w}`,
-      kind: '한자', auto: true, lv: 1,
+      kind: x.age ? AGE[x.age] : '한자', auto: true, lv: x.lv,
     };
   });
 }
-// 고급: 뜻과 소리를 보고 글자 고르기. 소리가 하나뿐이고 뜻과 소리가 겹치지 않는 글자만 쓴다.
+// 뜻과 소리를 보고 글자 고르기 (초급부터). 소리가 하나뿐이고 뜻과 소리가 겹치지 않는 글자만 쓴다.
 export function makeReverseHanja(chars, rand = Math.random) {
   const eum = r => r.slice(-1), hun = r => r.slice(0, -2);
   const list = chars.filter(c => c.readings.length === 1 && chars.filter(o => o.readings.includes(c.readings[0])).length === 1);
   return list.map(c => {
-    const r = c.readings[0];
+    const r = c.readings[0], lv = Math.max(2, c.lv);
     const ok = o => o !== c && eum(o.readings[0]) !== eum(r) && hun(o.readings[0]) !== hun(r);
     const words = [...c.extra.map(x => x.replace(/\(.*/, '')), ...c.words].slice(0, 4);
     return {
       q: `'${r}'${topic(eum(r))} 어떤 글자일까요?`, ch: c.ch, right: c.ch, glyph: true,
-      wrong: pickWrong(c.ch, [list.filter(o => o.lv === c.lv && ok(o)), list.filter(ok)].map(p => p.map(o => o.ch)), 3, rand),
+      wrong: pickWrong(c.ch, [list.filter(o => o.lv === c.lv && ok(o)), list.filter(ok)].map(p => p.map(o => o.ch)), wrongCount(lv), rand),
       why: `${c.ch}(${r}): ${words.join(', ')}에 들어 있어요.`, say: `${r}. ${words.join(', ')}`,
-      kind: '거꾸로', auto: true, lv: 4,
+      kind: '거꾸로', auto: true, lv,
     };
   });
 }
@@ -229,32 +232,41 @@ export function makeIdiomBlanks(sayings, rand = Math.random) {
       q: `사자성어 ${x.h}: ${x.b + 1}번째 글자는 무엇일까요?`, main: [...x.h].map((c, i) => (i === x.b ? '□' : c)).join(''), tag: 'ko-Hani', voice: 'ko-KR', hint: '',
       ask: `'${x.m}' — 이런 뜻이 되게 빈칸에 들어갈 글자를 고르세요.`, right: ch, glyph: true, wrong: pickWrong(ch, [pool], 3, rand),
       why: `${x.w}(${x.h}): ${x.m}. ${[...x.h].map((c, i) => `${c} ${x.p[i]}`).join(', ')}.`, say: `${x.w}. ${x.m}`, full: x.h,
-      kind: '성어', auto: true, lv: 5,
+      kind: '성어', auto: true, lv: x.lv,
     };
   });
 }
-// 속담·관용구(고급)와 사자성어(특급): 뜻 고르기와, 뜻을 보고 말 고르기
+// 속담(초급)·관용구(중급)·사자성어(고급·특급): 뜻 고르기와, 뜻을 보고 말 고르기
 export function makeSayingQuestions(sayings, rand = Math.random) {
   return sayings.flatMap(x => {
     const ok = sayings.filter(o => o !== x && o.k === x.k && !(x.g && o.g === x.g)); // g: 뜻이 비슷한 것끼리의 묶음
     const base = { why: `${x.w}${x.h ? `(${x.h})` : ''}: ${x.m}.`, say: `${x.w}. ${x.m}`, kind: x.k, auto: true, lv: x.lv, src: x.w };
     const noun = x.k === '관용구' ? '말은' : x.k + (topic(x.k));
     return [
-      { ...base, q: `'${x.w}'${topic(x.w)} 무슨 뜻일까요?`, right: x.m, wrong: pickWrong(x.m, [ok.map(o => o.m)], 3, rand) },
-      { ...base, q: `'${x.m}' — 이런 뜻을 가진 ${noun} 무엇일까요?`, right: x.w, wrong: pickWrong(x.w, [ok.map(o => o.w)], 3, rand) },
+      { ...base, q: `'${x.w}'${topic(x.w)} 무슨 뜻일까요?`, right: x.m, wrong: pickWrong(x.m, [ok.map(o => o.m)], wrongCount(x.lv), rand) },
+      { ...base, q: `'${x.m}' — 이런 뜻을 가진 ${noun} 무엇일까요?`, right: x.w, wrong: pickWrong(x.w, [ok.map(o => o.w)], wrongCount(x.lv), rand) },
     ];
   });
 }
-// 한자 놀이 전체: 입문 글자 + 사전 낱말 속 글자 (어려운 글자는 중급) + 글자 고르기 + 사자성어
-export const hanjaBank = (dict, { basic, hard }, sayings = [], rand = Math.random) =>
-  [...makeBasicHanja(basic, rand), ...makeHanjaQuestions(dict, rand, ch => (hard.includes(ch) ? 3 : 2)),
-    ...makeReverseHanja(allChars(dict, { basic, hard }), rand), ...makeIdiomBlanks(sayings, rand)];
-// 글자 탭: 사전 글자에 입문 글자를 합친다 (단계는 쉬운 쪽)
-export function allChars(dict, { basic, hard }) {
-  const map = new Map(basic.map(x => [x.ch, { ch: x.ch, readings: [x.r], words: [], extra: [`${x.w}(${x.h})`], lv: 1 }]));
+// 글자의 단계: 직접 고른 글자는 적힌 대로, 사전 글자는 교육용 기초 한자의 고등학교용(high)이면 4,
+// 그 1,800자 밖(rare)이면 5, 나머지(중학교용)는 3
+export const charLevel = ({ basic, high, rare }) => {
+  const own = new Map(basic.map(x => [x.ch, x.lv]));
+  return ch => own.get(ch) || (high.includes(ch) ? 4 : rare.includes(ch) ? 5 : 3);
+};
+// 한자 놀이 전체: 직접 고른 글자 + 사전 낱말 속 글자 + 글자 고르기 + 사자성어
+export const hanjaBank = (dict, chars, sayings = [], rand = Math.random) => {
+  const level = charLevel(chars);
+  return [...makeBasicHanja(chars.basic, rand), ...makeHanjaQuestions(dict, rand, ch => Math.max(2, level(ch))),
+    ...makeReverseHanja(allChars(dict, chars), rand), ...makeIdiomBlanks(sayings, rand)];
+};
+// 글자 탭: 사전 글자에 직접 고른 글자를 합친다
+export function allChars(dict, chars) {
+  const level = charLevel(chars);
+  const map = new Map(chars.basic.map(x => [x.ch, { ch: x.ch, readings: [x.r], words: [], extra: [`${x.w}(${x.h})`], lv: x.lv }]));
   for (const c of hanjaChars(dict)) {
     const b = map.get(c.ch);
-    map.set(c.ch, b ? { ...b, words: c.words, readings: [...new Set([...b.readings, ...c.readings])] } : { ...c, extra: [], lv: hard.includes(c.ch) ? 3 : 2 });
+    map.set(c.ch, b ? { ...b, words: c.words, readings: [...new Set([...b.readings, ...c.readings])] } : { ...c, extra: [], lv: level(c.ch) });
   }
   return [...map.values()].sort((a, b) => a.lv - b.lv);
 }

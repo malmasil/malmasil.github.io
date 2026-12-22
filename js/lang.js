@@ -1,5 +1,5 @@
 // 일본어·중국어·영어: 낱말 목록과 놀이 문제 만들기 (화면과 분리된 순수 함수)
-import { similar, topic, pickWrong, CHOICES } from './game.js';
+import { similar, topic, pickWrong, CHOICES, AGE } from './game.js';
 
 export const VOICE = { ja: 'ja-JP', zh: 'zh-CN', en: 'en-US' };
 const FONT = { ja: 'ja', zh: 'zh-Hans', en: 'en' };
@@ -10,12 +10,12 @@ const more = x => (x.t ? { t: x.t, b: x.b, bw: x.bw, mw: x.mw, parts: x.parts, a
 // 데이터 파일을 화면과 문제에서 함께 쓰는 모양으로 맞춘다.
 // main 그 나라 글자, ko 한글 발음, sub 가나·병음, m 뜻, w/h 한국어 낱말과 한자, same 한국어와 뜻이 같은지
 export function vocab(lang, data, dict = []) {
-  if (lang === 'en') return data.map(x => ({ lang, tag: FONT.en, main: x.w, ko: x.ko, sub: '', m: x.m, c: x.c, at: x.at, say: x.t ? x.w : x.w.toLowerCase(), ...more(x), same: true, lv: x.lv, letter: !!x.letter }));
+  if (lang === 'en') return data.map(x => ({ lang, tag: FONT.en, main: x.w, ko: x.ko, sub: '', m: x.m, c: x.c, at: x.at, age: x.age, say: x.t ? x.w : x.w.toLowerCase(), ...more(x), same: true, lv: x.lv, letter: !!x.letter }));
   const by = new Map(dict.map(d => [d.w, d]));
-  return data.map(x => { // 입문·초급은 뜻이 한국어 낱말 그대로다 (学校 → 학교). 중급은 말마실 사전의 풀이를 쓴다
-    const d = by.get(x.w) || {}, plain = x.lv < 3 && x.same !== false;
+  return data.map(x => { // 중급까지는 뜻이 한국어 낱말 그대로다 (学校 → 학교). 고급은 말마실 사전의 풀이를 쓴다
+    const d = by.get(x.w) || {}, plain = x.lv < 4 && x.same !== false;
     return { lang, tag: FONT[lang], main: x.j || x.z, ko: x.ko, sub: x.kana || x.py, m: x.m || (plain ? x.w : d.m) || x.w, koM: x.km || d.m,
-      w: x.w, h: x.h || d.h, c: x.c || d.c, say: x.t ? x.j || x.z : x.kana || x.j || x.z, same: x.same !== false, lv: x.lv, ...more(x) };
+      w: x.w, h: x.h || d.h, c: x.c || d.c, say: x.t ? x.j || x.z : x.kana || x.j || x.z, same: x.same !== false, lv: x.lv, age: x.age, ...more(x) };
   });
 }
 
@@ -32,24 +32,23 @@ export const makeLangQuestions = (list, rand = Math.random) =>
 
 const NAME = { ja: '일본어', zh: '중국어', en: '영어' };
 
-// 초급·중급의 짧은 표현: 뜻 고르기
+// 초급의 짧은 표현: 뜻 고르기
 const phraseQuestions = (list, rand, n) => list.map(v => ({ ...base(v), kind: '표현', hint: v.ko,
   q: `${NAME[v.lang]} ${v.main} (${v.ko}): 무슨 뜻일까요?`, ask: '무슨 뜻일까요?', right: v.m,
   wrong: pickWrong(v.m, [list.filter(o => o.c === v.c), list].map(p => p.map(o => o.m)), n, rand), why: `${v.main} (${v.ko}): ${v.m}.` }));
 
-// 고급: 문장 뜻 고르기와 빈칸 채우기. 특급: 듣고 뜻 고르기와 순서 맞추기. 발음 힌트는 없다.
+// 문장: 적어 둔 재료에 따라 문제가 달라진다. 발음 힌트는 없다.
+// 빈칸(b) → 뜻 + 빈칸, 조각(parts) → 듣기 + 순서, 둘 다(특급) → 뜻 + 빈칸 + 순서, 둘 다 없음(고급) → 뜻 + 듣기
 const sentenceQuestions = list => list.flatMap(v => {
   const b = { ...base(v), hint: '', src: v.main, why: `${v.main} — ${v.m}` };
-  if (v.b) return [
-    { ...b, kind: '문장', q: `${NAME[v.lang]} 문장 ${v.main}: 무슨 뜻일까요?`, ask: '무슨 뜻일까요?', right: v.m, wrong: v.mw },
-    { ...b, kind: '빈칸', q: `${NAME[v.lang]} 빈칸 ${v.main}: 무엇이 들어갈까요?`, main: v.main.replace(v.b, '____'), full: v.main,
-      ask: `'${v.m}' — 이런 뜻이 되게 빈칸에 들어갈 말을 고르세요.`, right: v.b, wrong: v.bw, foreign: true },
-  ];
   return [
-    { ...b, kind: '듣기', listen: true, q: `${NAME[v.lang]} 듣기 ${v.main}: 무슨 뜻일까요?`, ask: '무슨 뜻일까요?', right: v.m, wrong: v.mw },
-    { ...b, kind: '순서', q: `${NAME[v.lang]} 순서 ${v.main}: 순서대로 눌러 보세요.`, main: '', full: v.main,
-      ask: `'${v.m}' — 이런 뜻이 되게 순서대로 누르세요.`, right: v.main, wrong: [], parts: v.parts, alt: v.alt },
-  ];
+    v.b || !v.parts ? { ...b, kind: '문장', q: `${NAME[v.lang]} 문장 ${v.main}: 무슨 뜻일까요?`, ask: '무슨 뜻일까요?', right: v.m, wrong: v.mw } : null,
+    v.b ? { ...b, kind: '빈칸', q: `${NAME[v.lang]} 빈칸 ${v.main}: 무엇이 들어갈까요?`, main: v.main.replace(v.b, '____'), full: v.main,
+      ask: `'${v.m}' — 이런 뜻이 되게 빈칸에 들어갈 말을 고르세요.`, right: v.b, wrong: v.bw, foreign: true } : null,
+    v.b ? null : { ...b, kind: '듣기', listen: true, q: `${NAME[v.lang]} 듣기 ${v.main}: 무슨 뜻일까요?`, ask: '무슨 뜻일까요?', right: v.m, wrong: v.mw },
+    v.parts ? { ...b, kind: '순서', q: `${NAME[v.lang]} 순서 ${v.main}: 순서대로 눌러 보세요.`, main: '', full: v.main,
+      ask: `'${v.m}' — 이런 뜻이 되게 순서대로 누르세요.`, right: v.main, wrong: [], parts: v.parts, alt: v.alt } : null,
+  ].filter(Boolean);
 });
 
 function levelQuestions(list, rand, n) {
@@ -65,7 +64,7 @@ function levelQuestions(list, rand, n) {
     const near = list.filter(o => ok(o) && o.c === v.c);
     const other = pickWrong(v.m, [near, list.filter(ok)].map(p => p.map(o => o.m)), n, rand);
     const same = v.same ? '' : ` 한국어 '${v.w}'${batchim(v.w) ? '과' : '와'} 뜻이 달라요.`;
-    out.push({ ...base(v), kind: '뜻', hint: v.ko,
+    out.push({ ...base(v), kind: v.age ? AGE[v.age] : '뜻', hint: v.ko,
       q: `${NAME[v.lang]} ${label}: 무슨 뜻일까요?`,
       ask: v.at ? `${v.at}에서 봤어요. 무슨 뜻일까요?` : '무슨 뜻일까요?',
       right: v.m, wrong: v.same ? other : [v.koM, ...other.filter(m => m !== v.koM)].slice(0, n),
