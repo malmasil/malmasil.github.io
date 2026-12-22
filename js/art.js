@@ -19,6 +19,16 @@ export function icon(name) {
   return s;
 }
 
+// 배지: 꽃 모양 테두리 안에 숫자. 도장은 감빛, 놀이는 초록, 아직 못 받은 것은 빈 테두리
+export function medal({ kind, at }, got = true) {
+  const s = document.createElement('span');
+  s.className = `medal ${kind}${got ? '' : ' yet'}`;
+  s.setAttribute('aria-hidden', 'true');
+  const petals = Array.from({ length: 12 }, (_, i) => `<circle cx="${(50 + 37 * Math.cos(i * Math.PI / 6)).toFixed(1)}" cy="${(50 + 37 * Math.sin(i * Math.PI / 6)).toFixed(1)}" r="11"/>`).join('');
+  s.innerHTML = `<svg viewBox="0 0 100 100">${petals}<circle class="in" cx="50" cy="50" r="36"/><text x="50" y="62" text-anchor="middle">${at}</text></svg>`;
+  return s;
+}
+
 // 마실 가는 길: 해, 언덕, 집 두 채, 감나무, 굽은 길
 export function lane() {
   const s = document.createElement('div');

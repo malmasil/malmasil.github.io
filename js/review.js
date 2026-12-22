@@ -39,7 +39,7 @@ export function suggestLevel(level, recent = [], lang = '') {
 }
 
 export function addDay(days = [], day) {
-  return days.includes(day) ? days : [...days, day].sort().slice(-60);
+  return days.includes(day) ? days : [...days, day].sort();
 }
 
 // 이번 주(월~일)에 공부한 날: [월, 화, …, 일] 참/거짓

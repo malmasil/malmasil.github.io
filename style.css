@@ -74,8 +74,9 @@ a{color:var(--green)}footer a{color:inherit}
 .week p,.days{max-width:648px;margin-inline:auto;width:calc(100% - 32px)}
 .week p{padding-top:6px;margin-block:0 12px;font-size:1.3rem;line-height:1.4;font-weight:700}
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-.days span{display:grid;place-items:center;justify-self:center;width:100%;max-width:2.6rem;aspect-ratio:1;border-radius:50%;background:#ffffff1f;font-size:.95rem;font-weight:600}
-.days .on{background:#ffd08a;color:#4a2c08;font-weight:800}
+.days span{display:grid;place-items:center;justify-self:center;width:100%;max-width:2.6rem;aspect-ratio:1;line-height:1;border-radius:50%;background:#ffffff1f;font-size:.95rem;font-weight:600}
+.days .on{background:#ffd08a;color:#4a2c08;font-weight:800;font-size:1.2rem;line-height:1}
+.week .sum{margin-block:12px 0;padding:0;font-size:1rem;font-weight:500}
 .lane svg{display:block;width:100%;height:clamp(112px,30vw,190px)}
 .lead{font-size:1.35rem;font-weight:800;line-height:1.35;margin:0 0 14px}
 .lang{display:flex;align-items:center;gap:16px;width:100%;text-align:left;min-height:100px;padding:14px 16px;margin-bottom:12px;border-radius:24px;border:0;background:var(--card);box-shadow:var(--lift)}
@@ -123,6 +124,16 @@ a{color:var(--green)}footer a{color:inherit}
 .hero .note{font-size:.95rem}
 .hero .lvnow{margin:12px auto}
 .hero .duenote{color:light-dark(#b94d0c,#ffb27a);font-weight:700}
+/* 도장과 배지 */
+.reward{margin-bottom:18px;padding:22px 16px;border-radius:28px;background:var(--card);box-shadow:var(--lift),inset 0 0 0 3px #ffd08a;text-align:center}
+.reward p{margin:0;font-size:1.3rem;font-weight:800;line-height:1.4}.reward .note{margin-top:12px;font-size:1rem;font-weight:500}
+.medals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px;text-align:center}
+.medals b,.medals .note{display:block;line-height:1.35}
+.reward .medals{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-top:16px}
+.medal{display:block;width:min(5rem,100%);margin:0 auto 6px}.reward .medal{width:min(6.5rem,35vw)}
+.medal svg{display:block;width:100%;fill:#d9661f}.medal.plays svg{fill:#2c7a5b}
+.medal .in{fill:#fff4de}.medal text{font:800 34px system-ui,sans-serif;fill:#4a2c08}
+.medal.yet svg{fill:var(--line)}.medal.yet .in{fill:var(--card)}.medal.yet text{fill:var(--soft)}
 #lvUp{margin:0 0 18px;background:var(--card)}
 /* 순서 맞추기 */
 .oline,.opool{display:flex;flex-wrap:wrap;gap:10px}

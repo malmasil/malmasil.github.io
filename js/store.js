@@ -11,10 +11,11 @@ const LANG_EMPTY = Object.freeze({
   review: Object.freeze({}), seen: Object.freeze([]),
 });
 
-// langs: { ko: {game, review, seen, level 고른 단계, recent 최근 3판 점수}, hanja: {...} }, words: 찾아본 낱말, days: 공부한 날짜,
+// langs: { ko: {game, review, seen, level 고른 단계, recent 최근 3판 점수}, hanja: {...} }, words: 찾아본 낱말, days: 공부한 날짜(도장),
+// won: 마지막으로 축하한 도장과 판 수 (reward.js),
 // stage: 단계 기준의 번호, settings: { size, lang(마지막 언어), tab(마지막 탭) }
 export const EMPTY = Object.freeze({
-  langs: Object.freeze({}), words: Object.freeze([]), days: Object.freeze([]),
+  langs: Object.freeze({}), words: Object.freeze([]), days: Object.freeze([]), won: Object.freeze({ days: 0, plays: 0 }),
   settings: Object.freeze({ size: 1 }), stage: STAGE,
 });
 
@@ -36,7 +37,7 @@ export function load(storage = globalThis.localStorage, day = today()) {
     for (const k of Object.keys(langs)) langs[k] = upgrade(langs[k], day);
     // 단계의 기준이 바뀌었으면 시작 단계를 다시 고르게 한다. 점수와 복습 기록은 그대로 둔다
     if (p.stage !== STAGE) for (const k of Object.keys(langs)) { const { level, recent, ...rest } = langs[k]; langs[k] = rest; }
-    return { stage: STAGE, langs, words: p.words || [], days: p.days || [], settings: { ...EMPTY.settings, ...(p.settings || {}) } };
+    return { stage: STAGE, langs, words: p.words || [], days: p.days || [], won: { ...EMPTY.won, ...(p.won || {}) }, settings: { ...EMPTY.settings, ...(p.settings || {}) } };
   } catch {
     return structuredClone(EMPTY);
   }

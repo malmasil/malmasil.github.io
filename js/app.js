@@ -5,10 +5,11 @@ import { pickRound, recordAnswer, recordRoundStart, recordRoundEnd, cheer, makeW
 import * as store from './store.js';
 import { speak, canSpeak, canSpeakLang, onVoices, listen, canListen } from './speech.js';
 import { today, daysBetween, dueQuestions, addDay, weekDays, suggestLevel, LEVELS } from './review.js';
-import { icon, lane } from './art.js';
+import { icon, lane, medal } from './art.js';
+import { BOARD, BADGES, counts, stampsOn, hasBadge, nextBadge, newRewards } from './reward.js';
 import { vocab, makeLangQuestions, findVocab, VOICE } from './lang.js';
 
-const VERSION = '0.1.0-e42f886';
+const VERSION = '0.1.0-895a212';
 
 // 언어별 이름과 탭. 문제가 준비된 언어만 둔다 (준비 안 된 언어는 홈에 보이지 않음).
 const LANGS = {
@@ -97,10 +98,33 @@ function render() {
 
 const dueCount = lang => dueQuestions(upTo(BANKS[lang], store.langProg(prog, lang).level), store.langProg(prog, lang).review, today()).length;
 function weekBox() {
-  const week = weekDays(prog.days, today()), n = week.filter(Boolean).length;
+  const day = today(), on = stampsOn(prog.days, day), done = prog.days.includes(day), { plays } = counts(prog);
+  const n = weekDays(prog.days, day).filter(Boolean).length;
+  const board = el('div', { className: 'days', ariaLabel: `출석 도장 ${BOARD}칸 가운데 ${on}칸을 찍었어요` },
+    ...Array.from({ length: BOARD }, (_, i) => el('span', { className: i < on ? 'on' : '', textContent: i < on ? '✓' : i + 1 })));
+  board.setAttribute('role', 'img');
   return el('div', { className: 'week' },
-    el('p', { textContent: n ? `이번 주 ${n}일 공부하셨어요` : '이번 주 첫 공부를 시작해 볼까요?' }),
-    el('div', { className: 'days', ariaHidden: 'true' }, ...week.map((on, i) => el('span', { className: on ? 'on' : '', textContent: '월화수목금토일'[i] }))), lane());
+    el('p', { textContent: on === BOARD ? '도장 7개를 다 모으셨어요!' : done ? '오늘 도장을 찍었어요!' : '문제를 풀고 오늘 도장을 찍어요' }),
+    board,
+    plays ? el('p', { className: 'sum', textContent: `${n ? `이번 주 ${n}일 · ` : ''}지금까지 놀이 ${plays}판` }) : null, lane());
+}
+// 새로 받은 도장판과 배지를 한 번 축하한다
+function rewardBox() {
+  const { board, badges } = newRewards(prog);
+  if (!board && !badges.length) return null;
+  commit({ ...prog, won: counts(prog) });
+  return el('div', { className: 'reward', id: 'reward' },
+    el('p', { textContent: board ? '축하합니다! 도장 7개를 다 모으셨어요.' : '축하합니다!' }),
+    badges.length ? el('div', { className: 'medals' }, ...badges.map(b => el('div', {}, medal(b), el('b', { textContent: b.name })))) : null,
+    badges.length ? el('p', { className: 'note', textContent: '새 배지를 받으셨어요. 설정에서 다시 볼 수 있어요.' }) : null);
+}
+function badgeList() {
+  const now = counts(prog), unit = { days: ['도장', '개'], plays: ['놀이', '판'] };
+  const next = Object.entries(unit).map(([k, [name, u]]) => { const b = nextBadge(k, now); return b && `${name} ${b.at - now[k]}${u}`; }).filter(Boolean);
+  return [el('h2', { className: 'sub', textContent: '내 도장과 배지' }),
+    el('p', { id: 'stamps', textContent: `도장 ${now.days}개 · 놀이 ${now.plays}판` }),
+    el('div', { className: 'medals', id: 'badges' }, ...BADGES.map(b => { const got = hasBadge(b, now); return el('div', { className: got ? 'got' : '' }, medal(b, got), el('b', { textContent: b.name }), el('span', { className: 'note', textContent: got ? '받았어요' : '아직' })); })),
+    el('p', { className: 'note', textContent: next.length ? `다음 배지까지 ${next.join(', ')} 남았어요. 하루 쉬어도 도장은 그대로 있어요.` : '배지를 모두 받으셨어요!' })];
 }
 function renderHome() {
   $('#home').replaceChildren(
@@ -251,7 +275,7 @@ function endRound() {
     el('button', { className: 'big', type: 'button', textContent: `${levelName(to)} 단계로 가기`, onclick: () => { setLevel(to); gameHome(); } }),
     el('button', { className: 'big alt', type: 'button', textContent: '그냥 있을래요', onclick: () => ask.remove() })) : null;
   window.scrollTo(0, 0);
-  fill(game, ask, el('div', { className: 'hero' },
+  fill(game, rewardBox(), ask, el('div', { className: 'hero' },
     el('div', { className: 'ox score', textContent: `${score} / ${n}` }),
     el('p', { textContent: cheer(score, n) }),
     el('button', { className: 'big', id: 'gAgain', textContent: '한 판 더', onclick: startRound }),
@@ -461,6 +485,7 @@ function renderSettings() {
       el('div', {}, el('b', { textContent: g.plays }), '놀이한 판'),
       el('div', {}, el('b', { textContent: g.correct }), '맞힌 문제'),
       el('div', {}, el('b', { textContent: g.best }), '최고 점수')),
+    ...badgeList(),
     el('h2', { className: 'sub', textContent: `복습할 문제 ${again.length}개` }),
     again.length ? el('ul', { className: 'list', id: 'again' }, ...again.slice(0, 15).map(q => el('li', {},
       el('b', { textContent: q.right }), ` — ${q.why || q.q} `, el('span', { className: 'note', textContent: lp().level && q.lv > lp().level ? `(쉬는 중: ${levelName(q.lv)} 단계)` : `(${when(review[q.q].due)})` })))) : el('p', { className: 'note', textContent: '아직 없어요. 틀린 문제는 1일, 3일, 7일 뒤에 다시 나와요.' }),
