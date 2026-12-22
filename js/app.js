@@ -8,7 +8,7 @@ import { today, daysBetween, dueQuestions, addDay, weekDays, suggestLevel, LEVEL
 import { icon, lane } from './art.js';
 import { vocab, makeLangQuestions, findVocab, VOICE } from './lang.js';
 
-const VERSION = '0.1.0-b0ca73b';
+const VERSION = '0.1.0-e42f886';
 
 // 언어별 이름과 탭. 문제가 준비된 언어만 둔다 (준비 안 된 언어는 홈에 보이지 않음).
 const LANGS = {
@@ -25,10 +25,9 @@ const LANGS = {
 };
 const TAB_NAMES = { game: '놀이', word: '낱말 뜻', spell: '맞춤법', char: '글자', vocab: '낱말', set: '설정' };
 const LEVEL_NAMES = ['입문', '초급', '중급', '고급', '특급'];
-// 단계는 학교급으로 나눈다. 입문은 영유아기 말이지만, 어르신이 보시는 화면에는 '아주 쉬운 말'로 적는다.
-const LEVEL_SCHOOL = ['아주 쉬운 말', '초등학교', '중학교', '고등학교', '대학교 이상'];
+// 단계는 학교급으로 나누지만, 화면에는 단계 이름만 쓴다 (초등학교, 영유아 같은 말은 쓰지 않는다).
 const LEVEL_DESC = { ko: ['소리 흉내, 반대말, 세는 말', '기본 맞춤법과 속담', '헷갈리는 맞춤법과 관용구', '생활 한자어와 사자성어', '계약·법률 낱말, 까다로운 띄어쓰기'],
-  hanja: ['숫자와 자연, 몸 글자', '가족과 학교, 생활 글자', '중학교용 기초 한자', '고등학교용 기초 한자', '1,800자 밖의 글자와 사자성어'],
+  hanja: ['숫자와 자연, 몸 글자', '가족과 학교, 생활 글자', '생활 낱말에 쓰는 글자', '병원과 관공서에서 보는 글자', '드물게 쓰는 글자와 어려운 사자성어'],
   ja: ['가족과 몸, 숫자, 인사말', '쉬운 낱말과 짧은 표현', '생활 문장, 빈칸, 듣기', '어려운 낱말과 긴 문장 듣기', '뉴스와 안내문, 순서 맞추기'],
   zh: ['가족과 몸, 숫자, 인사말', '쉬운 낱말과 짧은 표현', '생활 문장, 빈칸, 순서', '어려운 낱말과 긴 문장 듣기', '뉴스와 안내문, 순서 맞추기'],
   en: ['가족과 몸, 빛깔, 숫자', '영어 글자, 간판과 짧은 표현', '안내문과 생활 문장', '병원·은행 말과 긴 문장 듣기', '뉴스와 안내문, 순서 맞추기'] };
@@ -142,7 +141,7 @@ function askLevel() {
   game.replaceChildren(el('div', { className: 'hero', id: 'lvAsk' },
     el('div', { className: 'ox', textContent: LANGS[LANG].mark }),
     el('p', { textContent: lp().game.plays ? '단계를 새로 나눴어요. 어디부터 할까요?' : '어디부터 할까요?' }),
-    ...LEVEL_NAMES.map((t, i) => el('button', { className: 'big lvpick' + (i ? ' alt' : ''), type: 'button', onclick: () => { setLevel(i + 1); gameHome(); } }, el('b', { textContent: t }), ' ', el('span', { textContent: LEVEL_SCHOOL[i] }))),
+    ...LEVEL_NAMES.map((t, i) => el('button', { className: 'big' + (i ? ' alt' : ''), type: 'button', textContent: t, onclick: () => { setLevel(i + 1); gameHome(); } })),
     el('p', { className: 'note', textContent: '나중에 설정에서 언제든 바꿀 수 있어요.' })));
 }
 function gameHome() {
@@ -456,7 +455,7 @@ function renderSettings() {
       el('button', { id: 'sizeUp', type: 'button', textContent: '가+', ariaLabel: '글자 크게', disabled: size >= 3, onclick: () => { setSize(size + 1); renderSettings(); } })),
     el('h2', { className: 'sub', textContent: `${L.name} 단계` }),
     levelButtons('lvSet', lp().level, n => { setLevel(n); G = null; renderSettings(); }),
-    lp().level ? el('p', { className: 'note', id: 'lvDesc', textContent: `${levelName(lp().level)}(${LEVEL_SCHOOL[lp().level - 1]}): ${LEVEL_DESC[LANG][lp().level - 1]}` }) : null,
+    lp().level ? el('p', { className: 'note', id: 'lvDesc', textContent: `${levelName(lp().level)}: ${LEVEL_DESC[LANG][lp().level - 1]}` }) : null,
     el('h2', { className: 'sub', textContent: `${L.name} 기록` }),
     el('div', { className: 'stat' },
       el('div', {}, el('b', { textContent: g.plays }), '놀이한 판'),
