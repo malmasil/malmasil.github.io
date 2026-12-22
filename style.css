@@ -90,3 +90,35 @@ footer a{color:inherit}
 .reading{display:block;font-size:1.3rem}
 .hjgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(3.6rem,1fr));gap:8px}
 .hjbtn{font:inherit;font-size:1.9rem;line-height:1;min-height:3.6rem;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+/* 주제별로 보기: 주제는 네모 칸, 낱말은 아래 상자 안 둥근 버튼 */
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:8px;margin-block:8px}
+.cat{font:inherit;font-weight:700;font-size:1.05rem;min-height:60px;border-radius:12px;border:2px solid var(--green);background:var(--bg);color:var(--green);cursor:pointer}
+.cat[aria-pressed=true]{background:var(--green);color:var(--onG)}
+.catbox{border:2px solid var(--green);border-radius:18px;padding:12px 14px;margin-top:6px;background:var(--card)}
+.catbox[hidden]{display:none}
+.cathead{margin:0;font-weight:700;color:var(--green)}
+/* 이번 주 공부한 날, 복습 개수 */
+.week{border:2px solid var(--line);border-radius:18px;padding:12px 16px;background:var(--card);margin-bottom:18px}
+.week p{margin:0 0 8px;font-weight:700}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:26rem}
+.days span{display:grid;place-items:center;height:2.2rem;border-radius:999px;border:2px solid var(--line);color:var(--soft);font-size:.9rem}
+.days .on{background:var(--green);border-color:var(--green);color:var(--onG);font-weight:700}
+.lang{position:relative}
+.lang .due{position:absolute;right:16px;top:16px;font-style:normal;font-weight:700;font-size:.9rem;padding:2px 12px;border-radius:999px;background:var(--persim);color:#fff}
+.hero .duenote{color:var(--persim);font-weight:700}
+/* 떠올리기 */
+.opts[hidden]{display:none}
+.think{border:3px dashed var(--line);border-radius:20px;padding:16px;text-align:center}
+.think p{margin:0;font-size:1.2rem}
+/* 다른 나라 말 */
+.gword{margin:18px 0 0;text-align:center}
+.gword b{display:block;font-size:3rem;line-height:1.25;color:var(--green)}
+.gword span{font-size:1.3rem;color:var(--soft)}
+.vhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.vmain{display:block;font-size:2.2rem;line-height:1.3}
+.vko{font-size:1.3rem;font-weight:700;color:var(--green);margin-right:.6em}
+.differ{color:var(--wrong);font-weight:700}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr));gap:8px}
+.vbtn{font:inherit;min-height:76px;padding:8px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.vbtn b{display:block;font-size:1.25rem;line-height:1.3}
+.vbtn span{color:var(--soft);font-size:.9rem}

@@ -1,21 +1,30 @@
 // 기록 저장: 이 기기의 브라우저 저장소에만 둔다 (서버 없음, 로그인 없음)
 
+import { today } from './review.js';
+
 const KEY = 'malmasil:v1';
 
 // 언어 하나의 놀이 기록
 const LANG_EMPTY = Object.freeze({
   game: Object.freeze({ plays: 0, correct: 0, total: 0, best: 0 }),
-  missed: Object.freeze([]), seen: Object.freeze([]),
+  review: Object.freeze({}), seen: Object.freeze([]),
 });
 
-// langs: { ko: {game, missed, seen}, hanja: {...} }, words: 찾아본 낱말,
+// langs: { ko: {game, review, seen}, hanja: {...} }, words: 찾아본 낱말, days: 공부한 날짜,
 // settings: { size, lang(마지막 언어), tab(마지막 탭) }
 export const EMPTY = Object.freeze({
-  langs: Object.freeze({}), words: Object.freeze([]),
+  langs: Object.freeze({}), words: Object.freeze([]), days: Object.freeze([]),
   settings: Object.freeze({ size: 1 }),
 });
 
-export function load(storage = globalThis.localStorage) {
+// 예전의 틀린 문제 목록(missed)은 오늘 복습할 문제로 옮긴다
+function upgrade({ missed, ...l }, day) {
+  if (!missed) return l;
+  const old = Object.fromEntries(missed.map(m => [m.q, { step: 0, due: day, right: m.right }]));
+  return { ...l, review: { ...old, ...(l.review || {}) } };
+}
+
+export function load(storage = globalThis.localStorage, day = today()) {
   try {
     const raw = storage && storage.getItem(KEY);
     if (!raw) return structuredClone(EMPTY);
@@ -23,7 +32,8 @@ export function load(storage = globalThis.localStorage) {
     const langs = { ...(p.langs || {}) };
     // 언어를 나누기 전의 기록(맨 위 game/missed/seen)은 우리말 기록으로 옮긴다
     if (p.game && !langs.ko) langs.ko = { game: p.game, missed: p.missed || [], seen: p.seen || [] };
-    return { langs, words: p.words || [], settings: { ...EMPTY.settings, ...(p.settings || {}) } };
+    for (const k of Object.keys(langs)) langs[k] = upgrade(langs[k], day);
+    return { langs, words: p.words || [], days: p.days || [], settings: { ...EMPTY.settings, ...(p.settings || {}) } };
   } catch {
     return structuredClone(EMPTY);
   }
@@ -41,7 +51,7 @@ export function save(prog, storage = globalThis.localStorage) {
 // 언어 하나의 기록 (없으면 빈 기록). 원래 기록은 바꾸지 않는다.
 export function langProg(prog, lang) {
   const l = (prog.langs || {})[lang] || {};
-  return { missed: [], seen: [], ...l, game: { ...LANG_EMPTY.game, ...(l.game || {}) } };
+  return { review: {}, seen: [], ...l, game: { ...LANG_EMPTY.game, ...(l.game || {}) } };
 }
 
 // 언어 하나의 기록을 바꾼 새 기록을 돌려준다

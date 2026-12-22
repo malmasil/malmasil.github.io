@@ -1,5 +1,6 @@
 // 놀이 "맞는 말 고르기": 문제 고르기와 기록 계산 (화면과 분리된 순수 함수)
-// 기록(prog)은 언어 하나의 기록 {game, missed, seen} 이다 (store.langProg)
+// 기록(prog)은 언어 하나의 기록 {game, review, seen} 이다 (store.langProg)
+import { dueQuestions, reviewAnswer } from './review.js';
 
 export const ROUND = 5;
 
@@ -13,40 +14,56 @@ function shuffle(a, rand = Math.random) {
 }
 
 // 한 판 구성 (언어별): 한쪽 문제가 모자라면 다른 쪽으로 채움
-export const MIXES = { ko: { 맞춤법: 3, 낱말: 2 }, hanja: { 한자: 5 } };
+export const MIXES = { ko: { 맞춤법: 3, 낱말: 2 }, hanja: { 한자: 5 }, ja: { 뜻: 3, 읽기: 2 }, zh: { 뜻: 4, 비교: 1 }, en: { 뜻: 5 } };
 export const MIX = MIXES.ko;
-const AGAIN = 2; // 한 판에 다시 내는 틀린 문제 최대 개수
+const AGAIN = 3; // 한 판에 내는 복습 문제 최대 개수 (새 문제가 없으면 더 낸다)
 
-// 한 판 문제 고르기: 틀린 문제 최대 2개 + 종류별로 아직 안 푼 문제.
-// 어떤 종류를 다 풀었으면 그 종류만 처음부터 다시 낸다 (resetSeen: 잊을 문제 목록).
-export function pickRound(bank, prog, rand = Math.random, mix = MIX) {
+// 한 판 문제 고르기: 복습할 때가 된 문제 최대 3개 + 종류별로 아직 안 푼 문제.
+// 새 문제가 모자라면 복습을 더 내고, 그래도 모자란 종류는 처음부터 다시 낸다 (resetSeen: 잊을 문제 목록).
+// 두 번째 복습부터는 recall: 보기를 가리고 먼저 떠올리게 한다.
+export function pickRound(bank, prog, rand = Math.random, mix = MIX, day = '9999-12-31') {
   const seen = new Set(prog.seen || []);
-  const missed = new Set((prog.missed || []).map(m => m.right));
-  const again = shuffle(bank.filter(q => missed.has(q.right)), rand).slice(0, AGAIN);
-  const picked = [...again];
+  const review = prog.review || {};
+  const due = dueQuestions(bank, review, day);
+  const picked = due.slice(0, AGAIN);
   const resetSeen = [];
-  const kinds = Object.keys(mix);
-  const takeFresh = (pool, n) => {
-    if (n <= 0) return;
-    let fresh = shuffle(pool.filter(q => !seen.has(q.q) && !picked.includes(q)), rand);
-    if (fresh.length < n) {
-      for (const q of pool) if (seen.has(q.q)) resetSeen.push(q.q);
-      fresh = shuffle(pool.filter(q => !picked.includes(q)), rand);
-    }
-    picked.push(...fresh.slice(0, n));
-  };
-  for (const k of kinds) {
-    const want = mix[k] - again.filter(q => q.kind === k).length;
-    takeFresh(bank.filter(q => q.kind === k), Math.min(want, ROUND - picked.length));
+  const left = () => ROUND - picked.length;
+  const fresh = pool => shuffle(pool.filter(q => !seen.has(q.q) && !review[q.q] && !picked.includes(q)), rand);
+  const kindOf = k => bank.filter(q => q.kind === k);
+  const lack = {};
+  for (const k of Object.keys(mix)) {
+    const n = Math.min(mix[k] - picked.filter(q => q.kind === k).length, left());
+    if (n <= 0) continue;
+    const got = fresh(kindOf(k)).slice(0, n);
+    picked.push(...got);
+    lack[k] = n - got.length;
   }
-  // 정한 종류 밖의 문제가 있거나 한 종류가 모자라면 나머지로 채운다
-  takeFresh(bank, ROUND - picked.length);
-  const qs = shuffle(picked.slice(0, ROUND), rand).map(q => ({ ...q, flip: rand() < 0.5 }));
+  picked.push(...due.filter(q => !picked.includes(q)).slice(0, left()));
+  const again = (pool, n) => { // 다 푼 종류를 처음부터. 복습 날짜를 기다리는 문제는 되도록 뒤로
+    if (n <= 0) return;
+    for (const q of pool) if (seen.has(q.q)) resetSeen.push(q.q);
+    const rest = shuffle(pool.filter(q => !picked.includes(q)), rand);
+    picked.push(...[...rest.filter(q => !review[q.q]), ...rest.filter(q => review[q.q])].slice(0, n));
+  };
+  for (const k of Object.keys(lack)) again(kindOf(k), Math.min(lack[k], left()));
+  picked.push(...fresh(bank).slice(0, left()));
+  again(bank, left());
+  const isDue = new Set(due);
+  const qs = shuffle(picked, rand).map(q => ({ ...q, flip: rand() < 0.5, review: isDue.has(q), recall: isDue.has(q) && review[q.q].step >= 1 }));
   return { qs, resetSeen };
 }
 
+// 뜻이 비슷해서 서로의 틀린 보기로 쓰면 안 되는 낱말들
+const SIMILAR = [
+  '결제 납부 상환 송금 입금 이체', '결재 승인', '미납 체납 연체', '만기 만료 기한', '예금 적금 입금', '수령 입금 접수 환급', '출금 이체 송금 대출',
+  '할부 일시불', '원금 잔액', '담보 보증', '발급 제출 접수', '첨부 기재', '해지 해약 무효', '등본 초본', '대리인 위임', '서명 날인 인감 명의', '양도 증여 상속',
+  '보류 반려', '공지 회신', '요청 문의', '유의 감안 배려 양해 역지사지', '의논 상의', '처방 투약 복용', '공복 금식', '진료 진찰 처방 외래', '안부 문안',
+  '참석 하객', '축의금 부의', '부고 별세 고인 향년 조문 발인', '명일 익일', '일체 일절', '재고 감안',
+].map(x => x.split(' '));
+export const similar = (a, b) => SIMILAR.some(g => g.includes(a) && g.includes(b));
+
 // 받침이 있으면 '은', 없으면 '는'
-function topic(word) {
+export function topic(word) {
   const c = word.charCodeAt(word.length - 1) - 0xac00;
   return c >= 0 && c <= 11171 && c % 28 !== 0 ? '은' : '는';
 }
@@ -65,7 +82,7 @@ export function makeWordQuestions(dict, bank = [], rand = Math.random) {
     if (covered.has(stem(d.w))) continue;
     const q = `'${d.w}'${topic(d.w)} 무슨 뜻일까요?`;
     if (asked.has(q)) continue;
-    const ok = o => o !== d && o.m !== d.m && !o.m.includes(stem(d.w));
+    const ok = o => o !== d && o.m !== d.m && !o.m.includes(stem(d.w)) && !similar(o.w, d.w);
     const same = clean.filter(o => o.c === d.c && ok(o));
     const pool = same.length ? same : clean.filter(ok);
     if (!pool.length) continue;
@@ -129,14 +146,13 @@ export function makeHanjaQuestions(dict, rand = Math.random) {
 }
 
 // 한 문제를 풀었을 때 기록을 새로 만든다 (원래 기록은 바꾸지 않음)
-export function recordAnswer(prog, q, ok) {
+export function recordAnswer(prog, q, ok, day) {
   const g = prog.game || { plays: 0, correct: 0, total: 0, best: 0 };
-  const missed = (prog.missed || []).filter(m => m.right !== q.right);
   return {
     ...prog,
     game: { ...g, correct: g.correct + (ok ? 1 : 0), total: g.total + 1 },
     seen: [...(prog.seen || []).filter(x => x !== q.q), q.q].slice(-500),
-    missed: ok ? missed : [{ q: q.q, right: q.right }, ...missed].slice(0, 15),
+    review: reviewAnswer(prog.review, q, ok, day),
   };
 }
 

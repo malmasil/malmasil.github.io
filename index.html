@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>말마실</title>
-<meta name="description" content="우리말로 마실 가듯 가볍게 노는 말 공부 놀이. 맞춤법, 낱말 뜻, 한자, 맞는 말 고르기.">
+<meta name="description" content="우리말로 마실 가듯 가볍게 노는 말 공부 놀이. 맞춤법, 낱말 뜻, 한자, 일본어, 중국어, 영어.">
 <meta name="theme-color" content="#1d5c45">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -38,8 +38,8 @@
     </form>
     <div id="wordOut" aria-live="polite"></div>
     <h2 class="sub">주제별로 보기</h2>
-    <div id="cats" class="chips"></div>
-    <div id="catWords" class="chips"></div>
+    <div id="cats" class="cats"></div>
+    <div id="catWords" class="catbox" hidden></div>
   </section>
 
   <!-- 맞춤법 -->
@@ -58,6 +58,9 @@
 
   <!-- 한자: 글자 -->
   <section id="tab-char" class="panel" role="tabpanel" hidden></section>
+
+  <!-- 일본어·중국어·영어: 낱말 -->
+  <section id="tab-vocab" class="panel" role="tabpanel" hidden></section>
 
   <!-- 설정: 글자 크기, 내 기록 -->
   <section id="tab-set" class="panel" role="tabpanel" hidden></section>

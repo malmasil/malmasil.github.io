@@ -1,11 +1,13 @@
 // 말마실 화면: 홈(언어 고르기) → 언어별 탭 (놀이 / 낱말 뜻 / 맞춤법 / 글자 / 설정)
 import { findWords, suggest, categories } from './dict.js';
 import { compileRules, checkSpelling } from './spell.js';
-import { pickRound, recordAnswer, recordRoundStart, recordRoundEnd, cheer, makeWordQuestions, makeHanjaQuestions, hanjaChars, MIXES } from './game.js';
+import { pickRound, recordAnswer, recordRoundStart, recordRoundEnd, cheer, makeWordQuestions, makeHanjaQuestions, hanjaChars, topic, MIXES } from './game.js';
 import * as store from './store.js';
-import { speak, canSpeak, listen, canListen } from './speech.js';
+import { speak, canSpeak, canSpeakLang, onVoices, listen, canListen } from './speech.js';
+import { today, daysBetween, dueQuestions, addDay, weekDays } from './review.js';
+import { vocab, makeLangQuestions, findVocab, VOICE } from './lang.js';
 
-const VERSION = '0.1.0-2e0c574';
+const VERSION = '0.1.0-c2be2f4';
 
 // 언어별 이름과 탭. 문제가 준비된 언어만 둔다 (준비 안 된 언어는 홈에 보이지 않음).
 const LANGS = {
@@ -13,8 +15,14 @@ const LANGS = {
     mark: 'O X', how: '두 개 중에 맞는 말을 누르세요.' },
   hanja: { name: '한자', desc: '낱말 속 한자의 뜻과 소리', tabs: ['game', 'char', 'set'],
     mark: '漢字', how: '한자를 보고 맞는 뜻과 소리를 누르세요.' },
+  ja: { name: '일본어', desc: '아는 한자어로 배우는 일본어', tabs: ['game', 'vocab', 'set'],
+    mark: 'あ', how: '일본어를 보고 맞는 말을 누르세요.' },
+  zh: { name: '중국어', desc: '아는 한자어로 배우는 중국어', tabs: ['game', 'vocab', 'set'],
+    mark: '中', how: '중국어를 보고 맞는 말을 누르세요.' },
+  en: { name: '영어', desc: '가게와 휴대폰에서 보는 영어', tabs: ['game', 'vocab', 'set'],
+    mark: 'ABC', how: '영어를 보고 맞는 뜻을 누르세요.' },
 };
-const TAB_NAMES = { game: '놀이', word: '낱말 뜻', spell: '맞춤법', char: '글자', set: '설정' };
+const TAB_NAMES = { game: '놀이', word: '낱말 뜻', spell: '맞춤법', char: '글자', vocab: '낱말', set: '설정' };
 const SIZES = ['작게', '보통', '크게', '아주 크게'];
 
 const $ = s => document.querySelector(s);
@@ -27,7 +35,8 @@ const el = (tag, props = {}, ...kids) => {
 };
 
 let DICT = [], RULES = [], CHARS = new Map();
-const BANKS = { ko: [], hanja: [] };
+const BANKS = { ko: [], hanja: [], ja: [], zh: [], en: [] };
+const VOCAB = { ja: [], zh: [], en: [] };
 let prog = store.load();
 const commit = p => { prog = p; store.save(prog); };
 let LANG = null, TAB = null;
@@ -69,16 +78,26 @@ function render() {
   renderTabs();
   if (tab === 'game' && !G) gameHome();
   if (tab === 'char') renderChars();
+  if (tab === 'vocab') renderVocab();
   if (tab === 'set') renderSettings();
   window.scrollTo(0, 0);
 }
 
+const dueCount = lang => dueQuestions(BANKS[lang], store.langProg(prog, lang).review, today()).length;
+function weekBox() {
+  const week = weekDays(prog.days, today()), n = week.filter(Boolean).length;
+  return el('div', { className: 'week' },
+    el('p', { textContent: n ? `이번 주 ${n}일 공부하셨어요` : '이번 주 첫 공부를 시작해 볼까요?' }),
+    el('div', { className: 'days', ariaHidden: 'true' }, ...week.map((on, i) => el('span', { className: on ? 'on' : '', textContent: '월화수목금토일'[i] }))));
+}
 function renderHome() {
   $('#home').replaceChildren(
+    weekBox(),
     el('p', { className: 'lead', textContent: '무엇을 공부할까요?' }),
     ...Object.entries(LANGS).map(([k, L]) => {
+      const due = dueCount(k);
       const b = el('button', { className: 'lang', type: 'button', onclick: () => go(k, 'game', true) },
-        el('b', { textContent: L.name }), el('span', { textContent: L.desc }));
+        el('b', { textContent: L.name }), due ? el('em', { className: 'due', textContent: `복습 ${due}개` }) : null, el('span', { textContent: L.desc }));
       b.dataset.lang = k;
       return b;
     }));
@@ -98,21 +117,24 @@ function renderTabs() {
 }
 
 const sayBtn = text => canSpeak ? el('button', { className: 'say', type: 'button', textContent: '🔊', ariaLabel: '소리로 듣기', onclick: () => speak(text) }) : null;
+// 다른 나라 말 듣기: 이 기기에 그 나라 목소리가 있을 때만
+const sayLangBtn = (text, voice) => canSpeakLang(voice) ? el('button', { className: 'say', type: 'button', textContent: '🔊', ariaLabel: '소리로 듣기', onclick: () => speak(text, { lang: voice, rate: 0.8 }) }) : null;
 
 // ---------- 놀이 ----------
 let G = null;
 const game = $('#tab-game');
 function gameHome() {
   G = null;
-  const L = LANGS[LANG], g = lp().game;
+  const L = LANGS[LANG], g = lp().game, due = dueCount(LANG);
   game.replaceChildren(el('div', { className: 'hero' },
     el('div', { className: 'ox', textContent: L.mark }),
     el('p', { textContent: L.how }),
     el('p', { className: 'note', textContent: `한 판에 ${Object.values(MIXES[LANG]).reduce((a, b) => a + b, 0)}문제 · 지금까지 ${g.correct}문제 맞히셨어요` }),
+    due ? el('p', { className: 'duenote', textContent: `오늘 복습할 문제가 ${due}개 있어요` }) : null,
     el('button', { className: 'big', id: 'gStart', textContent: `${L.name} 놀이 시작`, onclick: startRound })));
 }
 function startRound() {
-  const { qs, resetSeen } = pickRound(BANKS[LANG], lp(), Math.random, MIXES[LANG]);
+  const { qs, resetSeen } = pickRound(BANKS[LANG], lp(), Math.random, MIXES[LANG], today());
   commitLang(recordRoundStart(lp(), resetSeen));
   G = { qs, i: 0, score: 0, res: [] };
   showQ();
@@ -122,10 +144,16 @@ function showQ() {
   const opts = q.flip ? [q.wrong, q.right] : [q.right, q.wrong];
   const dots = el('span', { className: 'dots' }, ...G.qs.map((_, k) => el('i', { className: G.res[k] === true ? 'o' : G.res[k] === false ? 'x' : k === G.i ? 'now' : '' })));
   const box = el('div', { className: 'opts' }, ...opts.map(o => el('button', { className: 'opt', textContent: o, onclick: () => pick(o, box) })));
-  game.replaceChildren(
-    el('div', { className: 'gtop' }, el('span', { textContent: `${G.i + 1} / ${G.qs.length}` }), dots),
-    el('div', { className: 'gq', textContent: q.q }),
-    box, el('div', { id: 'gAfter' }));
+  // 두 번째 복습부터: 보기를 가리고 먼저 떠올리게 한다
+  const think = q.recall ? el('div', { className: 'think' },
+    el('p', { textContent: '답을 먼저 속으로 떠올려 보세요.' }),
+    el('button', { className: 'big', id: 'gShow', textContent: '답 고르기', onclick: () => { think.remove(); box.hidden = false; } })) : null;
+  box.hidden = !!think;
+  fill(game,
+    el('div', { className: 'gtop' }, el('span', { textContent: `${G.i + 1} / ${G.qs.length}${q.review ? ' · 복습' : ''}` }), dots),
+    q.main ? el('div', { className: 'gword' }, el('b', { textContent: q.main, lang: q.tag }), q.hint ? el('span', { textContent: q.hint }) : null) : null,
+    el('div', { className: 'gq', textContent: q.ask || q.q }),
+    think, box, el('div', { id: 'gAfter' }));
 }
 function pick(choice, box) {
   const q = G.qs[G.i];
@@ -135,12 +163,14 @@ function pick(choice, box) {
     b.disabled = true;
     if (b.textContent === q.right) b.classList.add('right'); else if (b.textContent === choice) b.classList.add('wrong');
   });
-  commitLang(recordAnswer(lp(), q, ok));
+  commitLang(recordAnswer(lp(), q, ok, today()));
+  commit({ ...prog, days: addDay(prog.days, today()) });
   const full = q.say ? q.say : q.q.includes('___') ? q.q.replace(/_{2,}/, q.right) : `${q.q} ${q.right}`;
   const res = el('div', { className: 'res' },
     el('b', { textContent: ok ? ['맞았어요!', '정답이에요!', '잘하셨어요!'][G.i % 3] : '아깝네요!' }),
     el('span', { textContent: (ok ? '' : `맞는 말은 '${q.right}'예요. `) + (q.why || '') }));
-  const listenRow = canSpeak ? el('div', { className: 'ex' }, el('span', { textContent: full }), sayBtn(full)) : null;
+  const listenRow = q.main ? (canSpeakLang(q.voice) ? el('div', { className: 'ex' }, el('span', { textContent: q.main, lang: q.tag }), sayLangBtn(q.say, q.voice)) : null)
+    : canSpeak ? el('div', { className: 'ex' }, el('span', { textContent: full }), sayBtn(full)) : null;
   const last = G.i + 1 >= G.qs.length;
   const next = el('button', { className: 'big', textContent: last ? '결과 보기' : '다음 문제', onclick: () => { G.i++; last ? endRound() : showQ(); } });
   fill($('#gAfter'), res, listenRow, next);
@@ -194,9 +224,16 @@ function lookup(text) {
 $('#wordForm').onsubmit = e => { e.preventDefault(); const v = $('#wordInp').value.trim(); if (v) lookup(v); $('#wordInp').blur(); };
 function renderCats() {
   const cats = categories(DICT);
-  $('#cats').replaceChildren(...cats.map(c => el('button', { className: 'chip', textContent: c, onclick: e => {
-    document.querySelectorAll('#cats .chip').forEach(x => x.classList.toggle('on', x === e.currentTarget));
-    $('#catWords').replaceChildren(...DICT.filter(d => d.c === c).map(d => el('button', { className: 'chip', textContent: d.w, onclick: () => { $('#wordInp').value = d.w; lookup(d.w); window.scrollTo({ top: 0, behavior: 'smooth' }); } })));
+  // 주제는 네모 칸, 고른 주제의 낱말은 아래 상자 안 둥근 버튼 (모양이 달라 헷갈리지 않게)
+  $('#cats').replaceChildren(...cats.map(c => el('button', { className: 'cat', type: 'button', textContent: c, onclick: e => {
+    document.querySelectorAll('#cats .cat').forEach(x => x.setAttribute('aria-pressed', String(x === e.currentTarget)));
+    const words = DICT.filter(d => d.c === c);
+    const box = $('#catWords');
+    box.hidden = false;
+    box.replaceChildren(
+      el('p', { className: 'cathead', textContent: `'${c}' 낱말 ${words.length}개 · 눌러서 뜻 보기` }),
+      el('div', { className: 'chips' }, ...words.map(d => el('button', { className: 'chip', textContent: d.w, onclick: () => { $('#wordInp').value = d.w; lookup(d.w); window.scrollTo({ top: 0, behavior: 'smooth' }); } }))));
+    box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   } })));
 }
 
@@ -262,6 +299,36 @@ function renderChars() {
       ariaLabel: c.readings.join(', '), onclick: () => { inp.value = c.ch; showChars([c], c.ch); window.scrollTo({ top: 0, behavior: 'smooth' }); } }))));
 }
 
+// ---------- 일본어·중국어·영어: 낱말 ----------
+function vocabCard(v) {
+  const and = v.w && topic(v.w) === '은' ? '과' : '와';
+  return el('div', { className: 'card' },
+    el('div', { className: 'vhead' },
+      el('div', {}, el('b', { className: 'vmain', textContent: v.main, lang: v.tag }), el('span', { className: 'vko', textContent: v.ko }),
+        v.sub ? el('span', { className: 'note', textContent: v.sub, lang: v.tag }) : null),
+      sayLangBtn(v.say, VOICE[v.lang])),
+    el('p', {}, el('b', { textContent: '뜻: ' }), v.m),
+    v.at ? el('p', { className: 'note', textContent: `보는 곳: ${v.at}` }) : null,
+    v.w ? el('p', { className: v.same ? '' : 'differ', textContent: v.same ? `한국어 '${v.w}(${v.h})'${and} 뜻이 같아요.` : `한국어 '${v.w}(${v.h})'${and} 뜻이 달라요. 한국어로는 '${v.koM}'이라는 뜻이에요.` }) : null);
+}
+function renderVocab() {
+  const box = $('#tab-vocab'), list = VOCAB[LANG];
+  const out = el('div', { id: 'vocabOut', ariaLive: 'polite' });
+  const inp = el('input', { id: 'vocabInp', type: 'search', autocomplete: 'off', placeholder: LANG === 'en' ? '예: OPEN 또는 오픈' : '예: 만기', enterKeyHint: 'search' });
+  const show = (vs, text) => {
+    out.replaceChildren(...(vs.length ? vs.map(vocabCard) : [el('div', { className: 'card' }, el('p', { textContent: `'${text}'은(는) 아직 없는 낱말이에요. 아래에서 골라 보세요.` }))]));
+  };
+  const form = el('form', { id: 'vocabForm', className: 'ask' },
+    el('label', { htmlFor: 'vocabInp', className: 'lbl', textContent: '궁금한 낱말' }),
+    el('div', { className: 'row' }, inp, el('button', { className: 'go', textContent: '찾기' })));
+  form.onsubmit = e => { e.preventDefault(); const t = inp.value.trim(); if (t) show(findVocab(list, t), t); inp.blur(); };
+  box.replaceChildren(form, out, ...[...new Set(list.map(v => v.c))].flatMap(c => [
+    el('h2', { className: 'sub', textContent: c }),
+    el('div', { className: 'vgrid' }, ...list.filter(v => v.c === c).map(v => el('button', { className: 'vbtn', type: 'button',
+      onclick: () => { inp.value = v.w || v.main; show([v]); window.scrollTo({ top: 0, behavior: 'smooth' }); } },
+      el('b', { textContent: v.main, lang: v.tag }), el('span', { textContent: v.w || v.ko }))))]));
+}
+
 // ---------- 말로 입력 ----------
 document.querySelectorAll('[data-mic]').forEach(b => {
   b.hidden = !canListen;
@@ -277,9 +344,11 @@ document.querySelectorAll('[data-mic]').forEach(b => {
 });
 
 // ---------- 설정: 글자 크기, 내 기록 ----------
+const link = (textContent, href) => el('a', { textContent, href, target: '_blank', rel: 'noopener' });
 function renderSettings() {
-  const L = LANGS[LANG], { game: g, missed } = lp();
-  const bankBy = new Map(BANKS[LANG].map(q => [q.right, q]));
+  const L = LANGS[LANG], { game: g, review } = lp(), day = today();
+  const again = BANKS[LANG].filter(q => review[q.q]).sort((a, b) => daysBetween(review[b.q].due, review[a.q].due));
+  const when = due => { const n = daysBetween(day, due); return n <= 0 ? '오늘' : n === 1 ? '내일' : `${n}일 뒤`; };
   const reset = el('button', { className: 'big alt', id: 'reset', textContent: '모든 기록 지우기' });
   reset.onclick = () => {
     if (reset.dataset.sure) { commit({ ...store.load({ getItem: () => null }), settings: prog.settings }); renderSettings(); return; }
@@ -297,12 +366,15 @@ function renderSettings() {
       el('div', {}, el('b', { textContent: g.plays }), '놀이한 판'),
       el('div', {}, el('b', { textContent: g.correct }), '맞힌 문제'),
       el('div', {}, el('b', { textContent: g.best }), '최고 점수')),
-    el('h2', { className: 'sub', textContent: '다시 볼 말 (틀린 문제)' }),
-    missed.length ? el('ul', { className: 'list' }, ...missed.map(m => el('li', {},
-      el('b', { textContent: m.right }), ' — ', (bankBy.get(m.right) || {}).why || m.q))) : el('p', { className: 'note', textContent: '아직 없어요. 틀린 문제는 다음 놀이에 다시 나와요.' }),
+    el('h2', { className: 'sub', textContent: `복습할 문제 ${again.length}개` }),
+    again.length ? el('ul', { className: 'list', id: 'again' }, ...again.slice(0, 15).map(q => el('li', {},
+      el('b', { textContent: q.right }), ` — ${q.why || q.q} `, el('span', { className: 'note', textContent: `(${when(review[q.q].due)})` })))) : el('p', { className: 'note', textContent: '아직 없어요. 틀린 문제는 1일, 3일, 7일 뒤에 다시 나와요.' }),
     LANG === 'ko' ? el('h2', { className: 'sub', textContent: '찾아본 낱말' }) : null,
     LANG === 'ko' ? (prog.words.length ? el('div', { className: 'chips' }, ...prog.words.slice(0, 30).map(w => el('button', { className: 'chip', textContent: w, onclick: () => { go('ko', 'word'); $('#wordInp').value = w; lookup(w); } }))) : el('p', { className: 'note', textContent: '아직 없어요.' })) : null,
-    reset);
+    reset,
+    el('h2', { className: 'sub', textContent: '자료 출처' }),
+    el('p', { className: 'note' }, '일본어 낱말은 ', link('JMdict', 'https://www.edrdg.org/jmdict/j_jmdict.html'), ' (EDRDG), 중국어 낱말은 ', link('CC-CEDICT', 'https://www.mdbg.net/chinese/dictionary?page=cc-cedict'),
+      ' 자료에서 골라 고치고 더했으며, ', link('CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'), ' 조건을 따릅니다.'));
 }
 
 // ---------- 시작 ----------
@@ -311,14 +383,19 @@ async function boot() {
   $('#ver').textContent = '버전 ' + VERSION;
   $('#spellNote').textContent = '';
   const get = n => fetch(`data/${n}.json`).then(r => r.json());
-  const [dict, bank] = await Promise.all([get('dict'), get('game-bank')]);
+  const [dict, bank, ja, zh, en] = await Promise.all(['dict', 'game-bank', 'ja', 'zh', 'en'].map(get));
   DICT = dict;
   CHARS = new Map(hanjaChars(dict).map(c => [c.ch, c]));
   BANKS.ko = [...bank.filter(q => q.kind !== '한자'), ...makeWordQuestions(dict, bank)];
   BANKS.hanja = makeHanjaQuestions(dict);
+  for (const [k, data] of Object.entries({ ja, zh, en })) {
+    VOCAB[k] = vocab(k, data, dict);
+    BANKS[k] = makeLangQuestions(VOCAB[k]);
+  }
   RULES = compileRules(await get('spell-rules'));
   $('#spellNote').textContent = `자주 틀리는 말 ${RULES.length}가지를 확인해요. 모든 맞춤법을 검사하지는 못해요.`;
   renderCats();
+  onVoices(() => { if (TAB === 'vocab' && !$('#vocabOut').childElementCount) renderVocab(); });
   // 주소에 언어가 없으면: 마지막으로 쓴 언어로 (홈을 뒤에 두어 '뒤로'가 홈으로 가게), 처음이면 홈
   const saved = prog.settings.lang;
   if (!parseHash().lang && LANGS[saved]) {
