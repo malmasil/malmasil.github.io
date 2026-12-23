@@ -9,7 +9,7 @@ import { icon, lane, medal } from './art.js';
 import { BOARD, BADGES, counts, stampsOn, hasBadge, nextBadge, newRewards } from './reward.js';
 import { vocab, makeLangQuestions, findVocab, VOICE } from './lang.js';
 
-const VERSION = '0.1.0-0b51ed4';
+const VERSION = '0.1.0-9c68c26';
 
 // 언어별 이름과 탭. 문제가 준비된 언어만 둔다 (준비 안 된 언어는 홈에 보이지 않음).
 const LANGS = {
