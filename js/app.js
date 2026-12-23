@@ -1,7 +1,7 @@
 // 말마실 화면: 홈(언어 고르기) → 언어별 탭 (놀이 / 낱말 뜻 / 맞춤법 / 글자 / 설정)
 import { findWords, suggest, categories } from './dict.js';
 import { compileRules, checkSpelling } from './spell.js';
-import { pickRound, recordAnswer, recordRoundStart, recordRoundEnd, cheer, makeWordQuestions, hanjaBank, allChars, topic, upTo, mixFor, makeSayingQuestions, orderOk } from './game.js';
+import { pickRound, recordAnswer, recordRoundStart, recordRoundEnd, cheer, makeWordQuestions, hanjaBank, allChars, topic, upTo, mixFor, makeSayingQuestions, makeReadingQuestions, orderOk } from './game.js';
 import * as store from './store.js';
 import { speak, canSpeak, canSpeakLang, onVoices, listen, canListen } from './speech.js';
 import { today, daysBetween, dueQuestions, addDay, weekDays, suggestLevel, LEVELS } from './review.js';
@@ -9,7 +9,7 @@ import { icon, lane, medal } from './art.js';
 import { BOARD, BADGES, counts, stampsOn, hasBadge, nextBadge, newRewards } from './reward.js';
 import { vocab, makeLangQuestions, findVocab, VOICE } from './lang.js';
 
-const VERSION = '0.1.0-895a212';
+const VERSION = '0.1.0-0b51ed4';
 
 // 언어별 이름과 탭. 문제가 준비된 언어만 둔다 (준비 안 된 언어는 홈에 보이지 않음).
 const LANGS = {
@@ -27,11 +27,11 @@ const LANGS = {
 const TAB_NAMES = { game: '놀이', word: '낱말 뜻', spell: '맞춤법', char: '글자', vocab: '낱말', set: '설정' };
 const LEVEL_NAMES = ['입문', '초급', '중급', '고급', '특급'];
 // 단계는 학교급으로 나누지만, 화면에는 단계 이름만 쓴다 (초등학교, 영유아 같은 말은 쓰지 않는다).
-const LEVEL_DESC = { ko: ['소리 흉내, 반대말, 세는 말', '기본 맞춤법과 속담', '헷갈리는 맞춤법과 관용구', '생활 한자어와 사자성어', '계약·법률 낱말, 까다로운 띄어쓰기'],
-  hanja: ['숫자와 자연, 몸 글자', '가족과 학교, 생활 글자', '생활 낱말에 쓰는 글자', '병원과 관공서에서 보는 글자', '드물게 쓰는 글자와 어려운 사자성어'],
-  ja: ['가족과 몸, 숫자, 인사말', '쉬운 낱말과 짧은 표현', '생활 문장, 빈칸, 듣기', '어려운 낱말과 긴 문장 듣기', '뉴스와 안내문, 순서 맞추기'],
-  zh: ['가족과 몸, 숫자, 인사말', '쉬운 낱말과 짧은 표현', '생활 문장, 빈칸, 순서', '어려운 낱말과 긴 문장 듣기', '뉴스와 안내문, 순서 맞추기'],
-  en: ['가족과 몸, 빛깔, 숫자', '영어 글자, 간판과 짧은 표현', '안내문과 생활 문장', '병원·은행 말과 긴 문장 듣기', '뉴스와 안내문, 순서 맞추기'] };
+const LEVEL_DESC = { ko: ['소리 흉내, 반대말, 세는 말', '기본 맞춤법과 속담', '헷갈리는 맞춤법, 관용구, 생활 낱말', '뉴스에 나오는 한자어, 띄어쓰기, 짧은 글 읽기', '비슷한 말 구별, 계약·법률 낱말, 짧은 글 읽기'],
+  hanja: ['숫자와 자연, 몸 글자', '가족과 학교, 생활 글자', '생활 낱말과 쉬운 사자성어의 글자', '병원과 관공서, 뉴스에서 보는 글자', '드물게 쓰는 글자와 어려운 사자성어'],
+  ja: ['가족과 몸, 숫자, 인사말', '쉬운 낱말과 표현, 짧은 문장', '긴 생활 문장, 빈칸, 듣기', '뉴스와 안내문, 짧은 글 읽기', '신문과 계약서 문장, 짧은 글 읽기'],
+  zh: ['가족과 몸, 숫자, 인사말', '쉬운 낱말과 표현, 짧은 문장', '긴 생활 문장, 빈칸, 순서', '뉴스와 안내문, 짧은 글 읽기', '신문과 계약서 문장, 짧은 글 읽기'],
+  en: ['가족과 몸, 빛깔, 숫자', '영어 글자, 간판, 짧은 문장', '안내문과 긴 생활 문장', '뉴스와 병원·은행 말, 짧은 글 읽기', '신문과 계약서 문장, 짧은 글 읽기'] };
 const levelName = n => LEVEL_NAMES[n - 1];
 const LEVEL_LIST = Array.from({ length: LEVELS }, (_, i) => i + 1);
 const SIZES = ['작게', '보통', '크게', '아주 크게'];
@@ -188,7 +188,7 @@ function startRound() {
 }
 // 듣기 문제는 그 나라 목소리가 있을 때만 소리로 내고, 없으면 글로 보여 준다
 const byEar = q => q.listen && canSpeakLang(q.voice);
-const wordBox = (q, main, hint) => el('div', { className: 'gword' + (main.length > 8 ? ' long' : '') }, el('b', { textContent: main, lang: q.tag }), hint ? el('span', { textContent: hint }) : null);
+const wordBox = (q, main, hint) => el('div', { className: 'gword' + (q.passage ? ' text' : main.length > 8 ? ' long' : '') }, el('b', { textContent: main, lang: q.tag }), hint ? el('span', { textContent: hint }) : null);
 function listenBox(q) {
   const play = () => speak(q.say, { lang: q.voice, rate: 0.8 });
   const box = el('div', { className: 'gword ear' },
@@ -251,13 +251,13 @@ function answered(ok) {
   // 답한 뒤에는 온전한 글과 발음을 보여 준다
   const word = game.querySelector('.gword');
   if (word && q.lv > 1) word.replaceWith(wordBox(q, q.full || q.main, q.hint));
-  const full = q.say ? q.say : q.q.includes('___') ? q.q.replace(/_{2,}/, q.right) : `${q.q} ${q.right}`;
+  const full = q.passage ? '글 듣기' : q.say ? q.say : q.q.includes('___') ? q.q.replace(/_{2,}/, q.right) : `${q.q} ${q.right}`;
   const res = el('div', { className: 'res ' + (ok ? 'good' : 'bad') },
     el('b', { textContent: ok ? ['맞았어요!', '정답이에요!', '잘하셨어요!'][G.i % 3] : '아깝네요!' }),
     el('span', { textContent: (ok ? '' : q.parts ? '맞는 순서: ' : `맞는 말은 '${q.right}'예요. `) + (q.why || '') }));
-  const foreign = q.voice && q.voice !== 'ko-KR', shown = q.full || q.main;
-  const listenRow = foreign ? (canSpeakLang(q.voice) ? el('div', { className: 'ex' }, el('span', { textContent: shown, lang: q.tag }), sayLangBtn(q.say, q.voice)) : null)
-    : canSpeak ? el('div', { className: 'ex' }, el('span', { textContent: full }), sayBtn(full)) : null;
+  const foreign = q.voice && q.voice !== 'ko-KR', shown = q.passage ? '글 듣기' : q.full || q.main;
+  const listenRow = foreign ? (canSpeakLang(q.voice) ? el('div', { className: 'ex' }, el('span', { textContent: shown, lang: q.passage ? 'ko' : q.tag }), sayLangBtn(q.say, q.voice)) : null)
+    : canSpeak ? el('div', { className: 'ex' }, el('span', { textContent: full }), sayBtn(q.passage ? q.say : full)) : null;
   const last = G.i + 1 >= G.qs.length;
   const next = el('button', { className: 'big', textContent: last ? '결과 보기' : '다음 문제', onclick: () => { G.i++; last ? endRound() : showQ(); } });
   fill($('#gAfter'), res, listenRow, next);
@@ -504,14 +504,14 @@ async function boot() {
   $('#ver').textContent = '버전 ' + VERSION;
   $('#spellNote').textContent = '';
   const get = n => fetch(`data/${n}.json`).then(r => r.json());
-  const [dict, bank, hanja, sayings, ja, zh, en] = await Promise.all(['dict', 'game-bank', 'hanja', 'sayings', 'ja', 'zh', 'en'].map(get));
+  const [dict, bank, hanja, sayings, reading, ja, zh, en] = await Promise.all(['dict', 'game-bank', 'hanja', 'sayings', 'reading', 'ja', 'zh', 'en'].map(get));
   DICT = dict;
   CHARS = new Map(allChars(dict, hanja).map(c => [c.ch, c]));
-  BANKS.ko = [...bank.filter(q => q.kind !== '한자'), ...makeWordQuestions(dict, bank), ...makeSayingQuestions(sayings)];
+  BANKS.ko = [...bank.filter(q => q.kind !== '한자'), ...makeWordQuestions(dict, bank), ...makeSayingQuestions(sayings), ...makeReadingQuestions('ko', reading.ko)];
   BANKS.hanja = hanjaBank(dict, hanja, sayings);
   for (const [k, data] of Object.entries({ ja, zh, en })) {
     VOCAB[k] = vocab(k, data, dict);
-    BANKS[k] = makeLangQuestions(VOCAB[k]);
+    BANKS[k] = [...makeLangQuestions(VOCAB[k]), ...makeReadingQuestions(k, reading[k])];
   }
   RULES = compileRules(await get('spell-rules'));
   $('#spellNote').textContent = `자주 틀리는 말 ${RULES.length}가지를 확인해요. 모든 맞춤법을 검사하지는 못해요.`;

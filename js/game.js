@@ -29,14 +29,16 @@ function shuffle(a, rand = Math.random) {
 
 // 한 판 구성 (언어별): 한쪽 문제가 모자라면 다른 쪽으로 채움
 // 단계 기준은 학교급이다: 1 입문(영아기·유아기), 2 초급(초등), 3 중급(중등), 4 고급(고등), 5 특급(대학 이상)
-const KID = { 영아: 2, 유아: 3 }, NEWS = { 문장: 2, 빈칸: 1, 순서: 2 };
+const KID = { 영아: 2, 유아: 3 }, NEWS = { 글: 1, 문장: 1, 빈칸: 1, 듣기: 1, 순서: 1 };
 export const MIXES = {
-  ko: { 1: KID, 2: { 맞춤법: 3, 속담: 2 }, 3: { 맞춤법: 2, 관용구: 2, 낱말: 1 }, 4: { 낱말: 3, 사자성어: 2 }, 5: { 낱말: 2, 맞춤법: 2, 사자성어: 1 } },
-  hanja: { 1: KID, 2: { 한자: 3, 거꾸로: 2 }, 3: { 한자: 3, 거꾸로: 2 }, 4: { 한자: 2, 거꾸로: 2, 성어: 1 }, 5: { 한자: 2, 거꾸로: 1, 성어: 2 } },
-  ja: { 1: KID, 2: { 뜻: 2, 읽기: 1, 표현: 2 }, 3: { 뜻: 1, 문장: 1, 빈칸: 1, 듣기: 1, 순서: 1 }, 4: { 뜻: 1, 읽기: 1, 문장: 1, 듣기: 2 }, 5: NEWS },
-  zh: { 1: KID, 2: { 뜻: 3, 표현: 2 }, 3: { 뜻: 1, 비교: 1, 문장: 1, 빈칸: 1, 순서: 1 }, 4: { 뜻: 1, 비교: 1, 문장: 1, 듣기: 2 }, 5: NEWS },
-  en: { 1: KID, 2: { 뜻: 2, 읽기: 1, 표현: 2 }, 3: { 뜻: 1, 문장: 1, 빈칸: 1, 듣기: 1, 순서: 1 }, 4: { 뜻: 2, 문장: 1, 듣기: 2 }, 5: NEWS },
+  ko: { 1: KID, 2: { 맞춤법: 3, 속담: 2 }, 3: { 맞춤법: 2, 관용구: 1, 사자성어: 1, 낱말: 1 }, 4: { 낱말: 2, 글: 1, 맞춤법: 1, 사자성어: 1 }, 5: { 구별: 1, 낱말: 1, 글: 1, 맞춤법: 1, 사자성어: 1 } },
+  hanja: { 1: KID, 2: { 한자: 3, 거꾸로: 2 }, 3: { 한자: 2, 거꾸로: 2, 성어: 1 }, 4: { 한자: 2, 거꾸로: 2, 성어: 1 }, 5: { 한자: 2, 거꾸로: 1, 성어: 2 } },
+  ja: { 1: KID, 2: { 뜻: 1, 읽기: 1, 표현: 1, 문장: 1, 빈칸: 1 }, 3: { 뜻: 1, 문장: 1, 빈칸: 1, 듣기: 1, 순서: 1 }, 4: { '뜻/읽기': 1, 글: 1, '문장/빈칸': 1, 듣기: 1, 순서: 1 }, 5: NEWS },
+  zh: { 1: KID, 2: { 뜻: 2, 표현: 1, 문장: 1, 빈칸: 1 }, 3: { 뜻: 1, 비교: 1, 문장: 1, 빈칸: 1, 순서: 1 }, 4: { '뜻/비교': 1, 글: 1, '문장/빈칸': 1, 듣기: 1, 순서: 1 }, 5: NEWS },
+  en: { 1: KID, 2: { 뜻: 1, 읽기: 1, 표현: 1, 문장: 1, 빈칸: 1 }, 3: { 뜻: 1, 문장: 1, 빈칸: 1, 듣기: 1, 순서: 1 }, 4: { 뜻: 1, 글: 1, '문장/빈칸': 1, 듣기: 1, 순서: 1 }, 5: NEWS },
 };
+// 종류 이름에 '/'가 있으면 그중 아무거나
+export const isKind = (k, q) => k.split('/').includes(q.kind);
 export const mixFor = (lang, level) => MIXES[lang][level || 1];
 export const MIX = MIXES.ko[3];
 const AGAIN = 3; // 한 판에 내는 복습 문제 최대 개수 (새 문제가 없으면 더 낸다)
@@ -64,10 +66,10 @@ export function pickRound(all, prog, rand = Math.random, mix = MIX, day = '9999-
     }
     return k;
   };
-  const kindOf = k => bank.filter(q => q.kind === k);
+  const kindOf = k => bank.filter(q => isKind(k, q));
   const lack = {};
   for (const k of Object.keys(mix)) {
-    const n = Math.min(mix[k] - picked.filter(q => q.kind === k).length, left());
+    const n = Math.min(mix[k] - picked.filter(q => isKind(k, q)).length, left());
     if (n <= 0) continue;
     lack[k] = n - add(fresh(kindOf(k)), n);
   }
@@ -236,6 +238,11 @@ export function makeIdiomBlanks(sayings, rand = Math.random) {
     };
   });
 }
+// 짧은 글 읽기 (고급·특급): 글 하나에 질문 둘. 한 판에는 글 하나만 나온다(src)
+const READ_IN = { ko: ['ko', 'ko-KR'], ja: ['ja', 'ja-JP'], zh: ['zh-Hans', 'zh-CN'], en: ['en', 'en-US'] };
+export const makeReadingQuestions = (lang, rows) => rows.flatMap(x => x.qs.map(y => ({
+  q: `글 ${x.id}: ${y.q}`, ask: y.q, main: x.t, passage: true, tag: READ_IN[lang][0], voice: READ_IN[lang][1], say: x.t, hint: '',
+  right: y.right, wrong: y.wrong, why: y.why || x.m, kind: '글', auto: true, lv: x.lv, src: x.id })));
 // 속담(초급)·관용구(중급)·사자성어(고급·특급): 뜻 고르기와, 뜻을 보고 말 고르기
 export function makeSayingQuestions(sayings, rand = Math.random) {
   return sayings.flatMap(x => {

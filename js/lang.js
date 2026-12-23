@@ -27,7 +27,7 @@ export const makeLangQuestions = (list, rand = Math.random) =>
   [...new Set(list.map(v => v.lv))].flatMap(lv => [
     ...levelQuestions(list.filter(v => v.lv === lv && !v.t), rand, CHOICES[lv - 1] - 1),
     ...phraseQuestions(list.filter(v => v.lv === lv && v.t === '표현'), rand, CHOICES[lv - 1] - 1),
-    ...sentenceQuestions(list.filter(v => v.lv === lv && v.t === '문장')),
+    ...sentenceQuestions(list.filter(v => v.lv === lv && v.t === '문장'), CHOICES[lv - 1] - 1),
   ].map(q => ({ ...q, lv })));
 
 const NAME = { ja: '일본어', zh: '중국어', en: '영어' };
@@ -37,15 +37,15 @@ const phraseQuestions = (list, rand, n) => list.map(v => ({ ...base(v), kind: '�
   q: `${NAME[v.lang]} ${v.main} (${v.ko}): 무슨 뜻일까요?`, ask: '무슨 뜻일까요?', right: v.m,
   wrong: pickWrong(v.m, [list.filter(o => o.c === v.c), list].map(p => p.map(o => o.m)), n, rand), why: `${v.main} (${v.ko}): ${v.m}.` }));
 
-// 문장: 적어 둔 재료에 따라 문제가 달라진다. 발음 힌트는 없다.
-// 빈칸(b) → 뜻 + 빈칸, 조각(parts) → 듣기 + 순서, 둘 다(특급) → 뜻 + 빈칸 + 순서, 둘 다 없음(고급) → 뜻 + 듣기
-const sentenceQuestions = list => list.flatMap(v => {
-  const b = { ...base(v), hint: '', src: v.main, why: `${v.main} — ${v.m}` };
+// 문장: 적어 둔 재료에 따라 문제가 달라진다. 발음은 초급에서만, 답한 뒤에 보여 준다.
+// 빈칸(b) → 뜻 + 빈칸(중급은 듣기도), 조각(parts) → 듣기 + 순서, 둘 다(고급·특급) → 네 가지 모두
+const sentenceQuestions = (list, n) => list.flatMap(v => {
+  const b = { ...base(v), hint: v.lv === 2 ? v.ko : '', src: v.main, why: `${v.main} — ${v.m}` };
   return [
-    v.b || !v.parts ? { ...b, kind: '문장', q: `${NAME[v.lang]} 문장 ${v.main}: 무슨 뜻일까요?`, ask: '무슨 뜻일까요?', right: v.m, wrong: v.mw } : null,
+    v.b || !v.parts ? { ...b, kind: '문장', q: `${NAME[v.lang]} 문장 ${v.main}: 무슨 뜻일까요?`, ask: '무슨 뜻일까요?', right: v.m, wrong: v.mw.slice(0, n) } : null,
     v.b ? { ...b, kind: '빈칸', q: `${NAME[v.lang]} 빈칸 ${v.main}: 무엇이 들어갈까요?`, main: v.main.replace(v.b, '____'), full: v.main,
-      ask: `'${v.m}' — 이런 뜻이 되게 빈칸에 들어갈 말을 고르세요.`, right: v.b, wrong: v.bw, foreign: true } : null,
-    v.b ? null : { ...b, kind: '듣기', listen: true, q: `${NAME[v.lang]} 듣기 ${v.main}: 무슨 뜻일까요?`, ask: '무슨 뜻일까요?', right: v.m, wrong: v.mw },
+      ask: `'${v.m}' — 이런 뜻이 되게 빈칸에 들어갈 말을 고르세요.`, right: v.b, wrong: v.bw.slice(0, n), foreign: true } : null,
+    v.lv === 2 ? null : { ...b, kind: '듣기', listen: true, q: `${NAME[v.lang]} 듣기 ${v.main}: 무슨 뜻일까요?`, ask: '무슨 뜻일까요?', right: v.m, wrong: v.mw.slice(0, n) },
     v.parts ? { ...b, kind: '순서', q: `${NAME[v.lang]} 순서 ${v.main}: 순서대로 눌러 보세요.`, main: '', full: v.main,
       ask: `'${v.m}' — 이런 뜻이 되게 순서대로 누르세요.`, right: v.main, wrong: [], parts: v.parts, alt: v.alt } : null,
   ].filter(Boolean);
