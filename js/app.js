@@ -1,7 +1,7 @@
 // 말마실 화면: 홈(언어 고르기) → 언어별 탭 (놀이 / 낱말 뜻 / 맞춤법 / 글자 / 설정)
 import { findWords, suggest, categories } from './dict.js';
 import { compileRules, checkSpelling } from './spell.js';
-import { pickRound, recordAnswer, recordRoundStart, recordRoundEnd, cheer, makeWordQuestions, hanjaBank, allChars, topic, upTo, mixFor, makeSayingQuestions, makeReadingQuestions, orderOk } from './game.js';
+import { pickRound, recordAnswer, recordRoundStart, recordRoundEnd, cheer, makeWordQuestions, hanjaBank, allChars, topic, upTo, mixFor, makeSayingQuestions, makeReadingQuestions, orderOk, newLeft } from './game.js';
 import * as store from './store.js';
 import { speak, canSpeak, canSpeakLang, onVoices, listen, canListen } from './speech.js';
 import { today, daysBetween, dueQuestions, addDay, weekDays, suggestLevel, LEVELS } from './review.js';
@@ -9,7 +9,7 @@ import { icon, lane, medal } from './art.js';
 import { BOARD, BADGES, counts, stampsOn, hasBadge, nextBadge, newRewards } from './reward.js';
 import { vocab, makeLangQuestions, findVocab, VOICE } from './lang.js';
 
-const VERSION = '0.1.0-90c56c9';
+const VERSION = '0.1.0-f629f97';
 
 // 언어별 이름과 탭. 문제가 준비된 언어만 둔다 (준비 안 된 언어는 홈에 보이지 않음).
 const LANGS = {
@@ -27,7 +27,7 @@ const LANGS = {
 const TAB_NAMES = { game: '놀이', word: '낱말 뜻', spell: '맞춤법', char: '글자', vocab: '낱말', set: '설정' };
 const LEVEL_NAMES = ['입문', '초급', '중급', '고급', '특급'];
 // 단계는 학교급으로 나누지만, 화면에는 단계 이름만 쓴다 (초등학교, 영유아 같은 말은 쓰지 않는다).
-const LEVEL_DESC = { ko: ['소리 흉내, 반대말, 세는 말', '기본 맞춤법과 속담', '헷갈리는 맞춤법, 관용구, 생활 낱말', '뉴스에 나오는 한자어, 띄어쓰기, 짧은 글 읽기', '비슷한 말 구별, 계약·법률 낱말, 짧은 글 읽기'],
+const LEVEL_DESC = { ko: ['소리 흉내, 반대말, 세는 말', '기본 맞춤법, 쉬운 낱말, 속담', '헷갈리는 맞춤법, 관용구, 생활 낱말', '뉴스에 나오는 한자어, 띄어쓰기, 짧은 글 읽기', '비슷한 말 구별, 계약·법률 낱말, 짧은 글 읽기'],
   hanja: ['숫자와 자연, 몸 글자', '가족과 학교, 생활 글자', '생활 낱말과 쉬운 사자성어의 글자', '병원과 관공서, 뉴스에서 보는 글자', '드물게 쓰는 글자와 어려운 사자성어'],
   ja: ['가족과 몸, 숫자, 인사말', '쉬운 낱말과 표현, 짧은 문장', '긴 생활 문장, 빈칸, 듣기', '뉴스와 안내문, 짧은 글 읽기', '신문과 계약서 문장, 짧은 글 읽기'],
   zh: ['가족과 몸, 숫자, 인사말', '쉬운 낱말과 표현, 짧은 문장', '긴 생활 문장, 빈칸, 순서', '뉴스와 안내문, 짧은 글 읽기', '신문과 계약서 문장, 짧은 글 읽기'],
@@ -178,11 +178,19 @@ function gameHome() {
     el('p', { textContent: L.how }),
     el('p', { className: 'note', textContent: `한 판에 ${Object.values(mixFor(LANG, lp().level)).reduce((a, b) => a + b, 0)}문제 · 지금까지 ${g.correct}문제 맞히셨어요` }),
     due ? el('p', { className: 'duenote', textContent: `오늘 복습할 문제가 ${due}개 있어요` }) : null,
+    ...allDone(),
     el('button', { className: 'big', id: 'gStart', textContent: `${L.name} 놀이 시작`, onclick: startRound })));
 }
+// 그 단계의 새 문제를 다 풀었을 때: 알리고 다음 단계를 권한다
+function allDone() {
+  const lv = lp().level;
+  if (newLeft(BANKS[LANG], lp(), lv)) return [];
+  return [el('p', { className: 'duenote', id: 'allDone', textContent: '이 단계의 새 문제를 다 푸셨어요! 이제는 푼 지 오래된 문제부터 복습해요.' }),
+    lv < LEVELS ? el('button', { className: 'big alt', id: 'gUp', type: 'button', textContent: `${levelName(lv + 1)} 단계로 가기`, onclick: () => { setLevel(lv + 1); gameHome(); } }) : null].filter(Boolean);
+}
 function startRound() {
-  const { qs, resetSeen } = pickRound(BANKS[LANG], lp(), Math.random, mixFor(LANG, lp().level), today(), lp().level);
-  commitLang(recordRoundStart(lp(), resetSeen));
+  const qs = pickRound(BANKS[LANG], lp(), Math.random, mixFor(LANG, lp().level), today(), lp().level);
+  commitLang(recordRoundStart(lp()));
   G = { qs, i: 0, score: 0, res: [] };
   showQ();
 }

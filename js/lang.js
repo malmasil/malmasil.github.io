@@ -20,17 +20,26 @@ export function vocab(lang, data, dict = []) {
 }
 
 const batchim = s => topic(s) === '은';
-const base = v => ({ main: v.main, tag: v.tag, say: v.say, voice: VOICE[v.lang], auto: true });
+const base = v => ({ src: v.main, main: v.main, tag: v.tag, say: v.say, voice: VOICE[v.lang], auto: true });
 
 // 단계마다 따로 만들어, 틀린 보기도 같은 단계에서 고른다
 export const makeLangQuestions = (list, rand = Math.random) =>
   [...new Set(list.map(v => v.lv))].flatMap(lv => [
     ...levelQuestions(list.filter(v => v.lv === lv && !v.t), rand, CHOICES[lv - 1] - 1),
+    ...(lv === 1 ? reverseQuestions(list.filter(v => v.lv === 1), rand) : []),
     ...phraseQuestions(list.filter(v => v.lv === lv && v.t === '표현'), rand, CHOICES[lv - 1] - 1),
     ...sentenceQuestions(list.filter(v => v.lv === lv && v.t === '문장'), CHOICES[lv - 1] - 1),
   ].map(q => ({ ...q, lv })));
 
 const NAME = { ja: '일본어', zh: '중국어', en: '영어' };
+
+// 입문: 우리말을 보고 그 나라 말 고르기 (한글 발음을 함께 보여 준다)
+const reverseQuestions = (list, rand) => list.map(v => {
+  const show = o => `${o.main} (${o.ko})`, ok = list.filter(o => o !== v && o.m !== v.m);
+  return { ...base(v), kind: AGE[v.age], hint: '', main: '', src: v.main,
+    q: `${NAME[v.lang]} 고르기 ${show(v)}: 무엇일까요?`, ask: `'${v.m}' — ${NAME[v.lang]}로 무엇일까요?`, right: show(v), foreign: true,
+    wrong: pickWrong(show(v), [ok.filter(o => o.c === v.c), ok].map(p => p.map(show)), 1, rand), why: `${show(v)}: ${v.m}.` };
+});
 
 // 초급의 짧은 표현: 뜻 고르기
 const phraseQuestions = (list, rand, n) => list.map(v => ({ ...base(v), kind: '표현', hint: v.ko,
@@ -38,9 +47,9 @@ const phraseQuestions = (list, rand, n) => list.map(v => ({ ...base(v), kind: '�
   wrong: pickWrong(v.m, [list.filter(o => o.c === v.c), list].map(p => p.map(o => o.m)), n, rand), why: `${v.main} (${v.ko}): ${v.m}.` }));
 
 // 문장: 적어 둔 재료에 따라 문제가 달라진다. 발음은 초급에서만, 답한 뒤에 보여 준다.
-// 빈칸(b) → 뜻 + 빈칸(중급은 듣기도), 조각(parts) → 듣기 + 순서, 둘 다(고급·특급) → 네 가지 모두
+// 빈칸(b) → 뜻 + 빈칸(중급은 듣기도), 조각(parts) → 듣기 + 순서, 둘 다 → 네 가지 모두
 const sentenceQuestions = (list, n) => list.flatMap(v => {
-  const b = { ...base(v), hint: v.lv === 2 ? v.ko : '', src: v.main, why: `${v.main} — ${v.m}` };
+  const b = { ...base(v), hint: v.lv === 2 ? v.ko : '', why: `${v.main} — ${v.m}` };
   return [
     v.b || !v.parts ? { ...b, kind: '문장', q: `${NAME[v.lang]} 문장 ${v.main}: 무슨 뜻일까요?`, ask: '무슨 뜻일까요?', right: v.m, wrong: v.mw.slice(0, n) } : null,
     v.b ? { ...b, kind: '빈칸', q: `${NAME[v.lang]} 빈칸 ${v.main}: 무엇이 들어갈까요?`, main: v.main.replace(v.b, '____'), full: v.main,

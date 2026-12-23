@@ -31,11 +31,11 @@ function shuffle(a, rand = Math.random) {
 // 단계 기준은 학교급이다: 1 입문(영아기·유아기), 2 초급(초등), 3 중급(중등), 4 고급(고등), 5 특급(대학 이상)
 const KID = { 영아: 2, 유아: 3 }, NEWS = { 글: 1, 문장: 1, 빈칸: 1, 듣기: 1, 순서: 1 };
 export const MIXES = {
-  ko: { 1: KID, 2: { 맞춤법: 3, 속담: 2 }, 3: { 맞춤법: 2, 관용구: 1, 사자성어: 1, 낱말: 1 }, 4: { 낱말: 2, 글: 1, 맞춤법: 1, 사자성어: 1 }, 5: { 구별: 1, 낱말: 1, 글: 1, 맞춤법: 1, 사자성어: 1 } },
+  ko: { 1: KID, 2: { 맞춤법: 2, 속담: 2, 낱말: 1 }, 3: { 맞춤법: 2, 관용구: 1, 사자성어: 1, 낱말: 1 }, 4: { 낱말: 2, 글: 1, 맞춤법: 1, 사자성어: 1 }, 5: { 구별: 1, 낱말: 1, 글: 1, 맞춤법: 1, 사자성어: 1 } },
   hanja: { 1: KID, 2: { 한자: 3, 거꾸로: 2 }, 3: { 한자: 2, 거꾸로: 2, 성어: 1 }, 4: { 한자: 2, 거꾸로: 2, 성어: 1 }, 5: { 한자: 2, 거꾸로: 1, 성어: 2 } },
-  ja: { 1: KID, 2: { 뜻: 1, 읽기: 1, 표현: 1, 문장: 1, 빈칸: 1 }, 3: { 뜻: 1, 문장: 1, 빈칸: 1, 듣기: 1, 순서: 1 }, 4: { '뜻/읽기': 1, 글: 1, '문장/빈칸': 1, 듣기: 1, 순서: 1 }, 5: NEWS },
-  zh: { 1: KID, 2: { 뜻: 2, 표현: 1, 문장: 1, 빈칸: 1 }, 3: { 뜻: 1, 비교: 1, 문장: 1, 빈칸: 1, 순서: 1 }, 4: { '뜻/비교': 1, 글: 1, '문장/빈칸': 1, 듣기: 1, 순서: 1 }, 5: NEWS },
-  en: { 1: KID, 2: { 뜻: 1, 읽기: 1, 표현: 1, 문장: 1, 빈칸: 1 }, 3: { 뜻: 1, 문장: 1, 빈칸: 1, 듣기: 1, 순서: 1 }, 4: { 뜻: 1, 글: 1, '문장/빈칸': 1, 듣기: 1, 순서: 1 }, 5: NEWS },
+  ja: { 1: KID, 2: { 뜻: 1, 읽기: 1, 표현: 1, 문장: 1, 빈칸: 1 }, 3: { '뜻/읽기': 1, 문장: 1, 빈칸: 1, 듣기: 1, 순서: 1 }, 4: { '뜻/읽기': 1, 글: 1, '문장/빈칸': 1, 듣기: 1, 순서: 1 }, 5: NEWS },
+  zh: { 1: KID, 2: { 뜻: 2, 표현: 1, 문장: 1, 빈칸: 1 }, 3: { 뜻: 1, '비교/듣기': 1, 문장: 1, 빈칸: 1, 순서: 1 }, 4: { '뜻/비교': 1, 글: 1, '문장/빈칸': 1, 듣기: 1, 순서: 1 }, 5: NEWS },
+  en: { 1: KID, 2: { '뜻/읽기': 2, 표현: 1, 문장: 1, 빈칸: 1 }, 3: { 뜻: 1, 문장: 1, 빈칸: 1, 듣기: 1, 순서: 1 }, 4: { 뜻: 1, 글: 1, '문장/빈칸': 1, 듣기: 1, 순서: 1 }, 5: NEWS },
 };
 // 종류 이름에 '/'가 있으면 그중 아무거나
 export const isKind = (k, q) => k.split('/').includes(q.kind);
@@ -43,49 +43,48 @@ export const mixFor = (lang, level) => MIXES[lang][level || 1];
 export const MIX = MIXES.ko[3];
 const AGAIN = 3; // 한 판에 내는 복습 문제 최대 개수 (새 문제가 없으면 더 낸다)
 
-// 한 판 문제 고르기: 복습할 때가 된 문제 최대 3개 + 종류별로 아직 안 푼 문제.
-// 새 문제가 모자라면 복습을 더 내고, 그래도 모자란 종류는 처음부터 다시 낸다 (resetSeen: 잊을 문제 목록).
+// 아직 안 푼 문제: 푼 적이 없고(seen) 틀려서 복습을 기다리는 것도 아닌 문제
+const isNew = prog => { const seen = new Set(prog.seen || []), review = prog.review || {}; return q => !seen.has(q.q) && !review[q.q]; };
+export const newLeft = (all, prog, level) => all.filter(q => q.lv === level && isNew(prog)(q)).length;
+
+// 한 판 문제 고르기. 푼 문제는 복습으로만 다시 나온다.
+// 1) 복습할 때가 된 틀린 문제 최대 3개  2) 종류별로 아직 안 푼 문제  3) 남은 복습  4) 다른 종류의 안 푼 문제
+// 5) 그 단계를 다 풀었으면 푼 지 가장 오래된 문제를 복습으로 (seen은 푼 차례대로 쌓인다)
 // 두 번째 복습부터는 recall: 보기를 가리고 먼저 떠올리게 한다.
 // level: 새 문제는 이 단계에서만, 복습은 이 단계와 그 아래에서 낸다 (0이면 단계를 가리지 않음).
 export function pickRound(all, prog, rand = Math.random, mix = MIX, day = '9999-12-31', level = 0) {
   const bank = level ? all.filter(q => q.lv === level) : all;
-  const seen = new Set(prog.seen || []);
-  const review = prog.review || {};
+  const seen = prog.seen || [], review = prog.review || {};
   const due = dueQuestions(upTo(all, level), review, day);
   const picked = due.slice(0, AGAIN);
-  const resetSeen = [];
   const left = () => ROUND - picked.length;
-  const fresh = pool => shuffle(pool.filter(q => !seen.has(q.q) && !review[q.q] && !picked.includes(q)), rand);
+  // 바로 앞 두 판에 나온 문장·속담·글(src)은 되도록 뒤로 미룬다
+  const last = new Set(seen.slice(-ROUND * 2));
+  const recent = new Set(all.filter(q => q.src && last.has(q.q)).map(q => q.src));
+  const lately = q => (q.src && recent.has(q.src) ? 1 : 0);
+  const fresh = shuffle(bank.filter(isNew(prog)), rand).sort((a, b) => lately(a) - lately(b));
   // 같은 문장·속담에서 나온 문제(src)는 한 판에 하나만: 앞 문제가 뒤 문제의 답이 되지 않게
   const add = (pool, n) => {
     let k = 0;
     for (const q of pool) {
       if (k >= n) break;
-      if (q.src && picked.some(p => p.src === q.src)) continue;
+      if (picked.includes(q) || (q.src && picked.some(p => p.src === q.src))) continue;
       picked.push(q); k++;
     }
-    return k;
   };
-  const kindOf = k => bank.filter(q => isKind(k, q));
-  const lack = {};
-  for (const k of Object.keys(mix)) {
-    const n = Math.min(mix[k] - picked.filter(q => isKind(k, q)).length, left());
-    if (n <= 0) continue;
-    lack[k] = n - add(fresh(kindOf(k)), n);
-  }
-  picked.push(...due.filter(q => !picked.includes(q)).slice(0, left()));
-  const again = (pool, n) => { // 다 푼 종류를 처음부터. 복습 날짜를 기다리는 문제는 되도록 뒤로
-    if (n <= 0) return;
-    for (const q of pool) if (seen.has(q.q)) resetSeen.push(q.q);
-    const rest = shuffle(pool.filter(q => !picked.includes(q)), rand);
-    add([...rest.filter(q => !review[q.q]), ...rest.filter(q => review[q.q])], n);
+  const byKind = pool => { // 한 판 구성에 맞게 채운다
+    for (const k of Object.keys(mix)) add(pool.filter(q => isKind(k, q)), Math.min(mix[k] - picked.filter(q => isKind(k, q)).length, left()));
   };
-  for (const k of Object.keys(lack)) again(kindOf(k), Math.min(lack[k], left()));
-  add(fresh(bank), left());
-  again(bank, left());
-  const isDue = new Set(due);
-  const qs = shuffle(picked, rand).map(q => ({ ...q, opts: q.parts ? mixTiles(q.parts, rand) : shuffle([q.right, ...wrongs(q)], rand), review: isDue.has(q), recall: isDue.has(q) && review[q.q].step >= 1 }));
-  return { qs, resetSeen };
+  byKind(fresh);
+  add(due, left());
+  add(fresh, left());
+  const order = new Map(seen.map((q, i) => [q, i]));
+  const old = bank.filter(q => order.has(q.q) && !review[q.q]).sort((a, b) => order.get(a.q) - order.get(b.q));
+  byKind(old);
+  add(old, left());
+  add(shuffle(bank, rand), left()); // 거의 다 틀려서 복습을 기다리는 문제뿐일 때
+  const isDue = new Set(due), isFresh = isNew(prog);
+  return shuffle(picked, rand).map(q => ({ ...q, opts: q.parts ? mixTiles(q.parts, rand) : shuffle([q.right, ...wrongs(q)], rand), review: !isFresh(q), recall: isDue.has(q) && review[q.q].step >= 1 }));
 }
 
 // 순서 맞추기 조각을 섞는다 (처음부터 맞는 순서로 놓이지 않게)
@@ -186,7 +185,7 @@ export function makeHanjaQuestions(dict, rand = Math.random, levelOf = () => 2) 
       ch: c.ch, right: r, wrong, lv: levelOf(c.ch),
       why: `${c.ch}(${r}): ${c.words.slice(0, 4).join(', ')}에 들어 있어요.`,
       say: `${r}. ${c.words.slice(0, 4).join(', ')}`, // 듣기: 한자 없이 한글로만
-      kind: '한자', auto: true,
+      kind: '한자', auto: true, src: c.ch,
     });
   }
   return out;
@@ -203,40 +202,41 @@ export function makeBasicHanja(basic, rand = Math.random) {
       q: `'${x.ch}'${topic(eum(x.r))} 무슨 글자일까요?`, ask: '무슨 글자일까요?', main: x.ch, tag: 'ko-Hani', voice: 'ko-KR', hint: '',
       ch: x.ch, right: x.r, wrong: pickWrong(x.r, [same.filter(o => o.c === x.c), same].map(p => p.map(o => o.r)), wrongCount(x.lv), rand),
       why: `${x.ch}(${x.r}): ${x.w}(${x.h})에 들어 있어요.`, say: `${x.r}. ${x.w}`,
-      kind: x.age ? AGE[x.age] : '한자', auto: true, lv: x.lv,
+      kind: x.age ? AGE[x.age] : '한자', auto: true, lv: x.lv, src: x.ch,
     };
   });
 }
-// 뜻과 소리를 보고 글자 고르기 (초급부터). 소리가 하나뿐이고 뜻과 소리가 겹치지 않는 글자만 쓴다.
+// 뜻과 소리를 보고 글자 고르기. 소리가 하나뿐이고 뜻과 소리가 겹치지 않는 글자만 쓴다.
 export function makeReverseHanja(chars, rand = Math.random) {
   const eum = r => r.slice(-1), hun = r => r.slice(0, -2);
   const list = chars.filter(c => c.readings.length === 1 && chars.filter(o => o.readings.includes(c.readings[0])).length === 1);
   return list.map(c => {
-    const r = c.readings[0], lv = Math.max(2, c.lv);
+    const r = c.readings[0], lv = c.lv;
     const ok = o => o !== c && eum(o.readings[0]) !== eum(r) && hun(o.readings[0]) !== hun(r);
     const words = [...c.extra.map(x => x.replace(/\(.*/, '')), ...c.words].slice(0, 4);
     return {
       q: `'${r}'${topic(eum(r))} 어떤 글자일까요?`, ch: c.ch, right: c.ch, glyph: true,
       wrong: pickWrong(c.ch, [list.filter(o => o.lv === c.lv && ok(o)), list.filter(ok)].map(p => p.map(o => o.ch)), wrongCount(lv), rand),
       why: `${c.ch}(${r}): ${words.join(', ')}에 들어 있어요.`, say: `${r}. ${words.join(', ')}`,
-      kind: '거꾸로', auto: true, lv,
+      kind: c.age ? AGE[c.age] : '거꾸로', auto: true, lv, src: c.ch,
     };
   });
 }
-// 특급: 사자성어의 빈 글자 채우기
+// 사자성어의 빈 글자 채우기: 적어 둔 자리(b)와 다른 한 자리, 성어마다 두 문제
+const blanks = x => { const h = [...x.h]; return [x.b, h.findIndex((c, i) => i !== x.b && h.indexOf(c) === h.lastIndexOf(c))].filter(i => i >= 0); };
 export function makeIdiomBlanks(sayings, rand = Math.random) {
   const list = sayings.filter(x => x.h);
   const all = list.flatMap(x => [...x.h].map((ch, i) => ({ ch, r: x.p[i] })));
-  return list.map(x => {
-    const ch = [...x.h][x.b], r = x.p[x.b];
+  return list.flatMap(x => blanks(x).map(b => {
+    const ch = [...x.h][b], r = x.p[b];
     const pool = all.filter(o => !x.h.includes(o.ch) && o.r.slice(-1) !== r.slice(-1)).map(o => o.ch);
     return {
-      q: `사자성어 ${x.h}: ${x.b + 1}번째 글자는 무엇일까요?`, main: [...x.h].map((c, i) => (i === x.b ? '□' : c)).join(''), tag: 'ko-Hani', voice: 'ko-KR', hint: '',
+      q: `사자성어 ${x.h}: ${b + 1}번째 글자는 무엇일까요?`, main: [...x.h].map((c, i) => (i === b ? '□' : c)).join(''), tag: 'ko-Hani', voice: 'ko-KR', hint: '',
       ask: `'${x.m}' — 이런 뜻이 되게 빈칸에 들어갈 글자를 고르세요.`, right: ch, glyph: true, wrong: pickWrong(ch, [pool], 3, rand),
       why: `${x.w}(${x.h}): ${x.m}. ${[...x.h].map((c, i) => `${c} ${x.p[i]}`).join(', ')}.`, say: `${x.w}. ${x.m}`, full: x.h,
-      kind: '성어', auto: true, lv: x.lv,
+      kind: '성어', auto: true, lv: x.lv, src: x.w,
     };
-  });
+  }));
 }
 // 짧은 글 읽기 (고급·특급): 글 하나에 질문 둘. 한 판에는 글 하나만 나온다(src)
 const READ_IN = { ko: ['ko', 'ko-KR'], ja: ['ja', 'ja-JP'], zh: ['zh-Hans', 'zh-CN'], en: ['en', 'en-US'] };
@@ -270,7 +270,7 @@ export const hanjaBank = (dict, chars, sayings = [], rand = Math.random) => {
 // 글자 탭: 사전 글자에 직접 고른 글자를 합친다
 export function allChars(dict, chars) {
   const level = charLevel(chars);
-  const map = new Map(chars.basic.map(x => [x.ch, { ch: x.ch, readings: [x.r], words: [], extra: [`${x.w}(${x.h})`], lv: x.lv }]));
+  const map = new Map(chars.basic.map(x => [x.ch, { ch: x.ch, readings: [x.r], words: [], extra: [`${x.w}(${x.h})`], lv: x.lv, age: x.age }]));
   for (const c of hanjaChars(dict)) {
     const b = map.get(c.ch);
     map.set(c.ch, b ? { ...b, words: c.words, readings: [...new Set([...b.readings, ...c.readings])] } : { ...c, extra: [], lv: level(c.ch) });
@@ -284,18 +284,14 @@ export function recordAnswer(prog, q, ok, day) {
   return {
     ...prog,
     game: { ...g, correct: g.correct + (ok ? 1 : 0), total: g.total + 1 },
-    seen: [...(prog.seen || []).filter(x => x !== q.q), q.q].slice(-500),
+    seen: [...(prog.seen || []).filter(x => x !== q.q), q.q],
     review: reviewAnswer(prog.review, q, ok, day),
   };
 }
 
-export function recordRoundStart(prog, resetSeen) {
+export function recordRoundStart(prog) {
   const g = prog.game || { plays: 0, correct: 0, total: 0, best: 0 };
-  // resetSeen: true(전부 잊기) 또는 잊을 문제 목록
-  const seen = prog.seen || [];
-  const drop = Array.isArray(resetSeen) ? new Set(resetSeen) : null;
-  const next = resetSeen === true ? [] : drop ? seen.filter(x => !drop.has(x)) : seen;
-  return { ...prog, seen: next, game: { ...g, plays: g.plays + 1 } };
+  return { ...prog, game: { ...g, plays: g.plays + 1 } };
 }
 
 export function recordRoundEnd(prog, score) {
