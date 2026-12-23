@@ -9,20 +9,20 @@ import { icon, lane, medal } from './art.js';
 import { BOARD, BADGES, counts, stampsOn, hasBadge, nextBadge, newRewards } from './reward.js';
 import { vocab, makeLangQuestions, findVocab, VOICE } from './lang.js';
 
-const VERSION = '0.1.0-9c68c26';
+const VERSION = '0.1.0-90c56c9';
 
 // 언어별 이름과 탭. 문제가 준비된 언어만 둔다 (준비 안 된 언어는 홈에 보이지 않음).
 const LANGS = {
   ko: { badge: '가', name: '우리말', desc: '맞춤법과 생활 낱말', tabs: ['game', 'word', 'spell', 'set'],
-    mark: 'O X', how: '맞는 말을 누르세요.' },
+    mark: '우리말', tag: 'ko', how: '맞는 말을 누르세요.' },
   hanja: { badge: '漢', name: '한자', desc: '낱말 속 한자의 뜻과 소리', tabs: ['game', 'char', 'set'],
-    mark: '漢字', how: '한자를 보고 맞는 뜻과 소리를 누르세요.' },
+    mark: '漢字', tag: 'ko', how: '한자를 보고 맞는 뜻과 소리를 누르세요.' },
   ja: { badge: 'あ', name: '일본어', desc: '아는 한자어로 배우는 일본어', tabs: ['game', 'vocab', 'set'],
-    mark: 'あ', how: '일본어를 보고 맞는 말을 누르세요.' },
+    mark: '日本語', tag: 'ja', how: '일본어를 보고 맞는 말을 누르세요.' },
   zh: { badge: '中', name: '중국어', desc: '아는 한자어로 배우는 중국어', tabs: ['game', 'vocab', 'set'],
-    mark: '中', how: '중국어를 보고 맞는 말을 누르세요.' },
+    mark: '中文', tag: 'zh-CN', how: '중국어를 보고 맞는 말을 누르세요.' },
   en: { badge: 'A', name: '영어', desc: '가게와 휴대폰에서 보는 영어', tabs: ['game', 'vocab', 'set'],
-    mark: 'ABC', how: '영어를 보고 맞는 뜻을 누르세요.' },
+    mark: 'English', tag: 'en', how: '영어를 보고 맞는 뜻을 누르세요.' },
 };
 const TAB_NAMES = { game: '놀이', word: '낱말 뜻', spell: '맞춤법', char: '글자', vocab: '낱말', set: '설정' };
 const LEVEL_NAMES = ['입문', '초급', '중급', '고급', '특급'];
@@ -163,7 +163,7 @@ const game = $('#tab-game');
 // 처음 들어온 언어: 단계를 한 번 고른다
 function askLevel() {
   game.replaceChildren(el('div', { className: 'hero', id: 'lvAsk' },
-    el('div', { className: 'ox', textContent: LANGS[LANG].mark }),
+    el('div', { className: 'ox', textContent: LANGS[LANG].mark, lang: LANGS[LANG].tag }),
     el('p', { textContent: lp().game.plays ? '단계를 새로 나눴어요. 어디부터 할까요?' : '어디부터 할까요?' }),
     ...LEVEL_NAMES.map((t, i) => el('button', { className: 'big' + (i ? ' alt' : ''), type: 'button', textContent: t, onclick: () => { setLevel(i + 1); gameHome(); } })),
     el('p', { className: 'note', textContent: '나중에 설정에서 언제든 바꿀 수 있어요.' })));
@@ -173,7 +173,7 @@ function gameHome() {
   if (!lp().level) { askLevel(); return; }
   const L = LANGS[LANG], g = lp().game, due = dueCount(LANG);
   fill(game, el('div', { className: 'hero' },
-    el('div', { className: 'ox', textContent: L.mark }),
+    el('div', { className: 'ox', textContent: L.mark, lang: L.tag }),
     el('button', { className: 'chip lvnow', type: 'button', textContent: `${levelName(lp().level)} 단계 · 바꾸기`, onclick: () => go(LANG, 'set') }),
     el('p', { textContent: L.how }),
     el('p', { className: 'note', textContent: `한 판에 ${Object.values(mixFor(LANG, lp().level)).reduce((a, b) => a + b, 0)}문제 · 지금까지 ${g.correct}문제 맞히셨어요` }),
