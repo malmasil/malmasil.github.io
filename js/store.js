@@ -3,7 +3,7 @@
 import { today } from './review.js';
 
 const KEY = 'malmasil:v1';
-const STAGE = 2; // 단계를 나누는 기준의 번호. 2: 학교급 (docs/decisions/0009)
+const STAGE = 3; // 단계를 나누는 기준의 번호. 2: 학교급 (docs/decisions/0009), 3: 한자만 급수로 (0015)
 
 // 언어 하나의 놀이 기록
 const LANG_EMPTY = Object.freeze({
@@ -36,7 +36,8 @@ export function load(storage = globalThis.localStorage, day = today()) {
     if (p.game && !langs.ko) langs.ko = { game: p.game, missed: p.missed || [], seen: p.seen || [] };
     for (const k of Object.keys(langs)) langs[k] = upgrade(langs[k], day);
     // 단계의 기준이 바뀌었으면 시작 단계를 다시 고르게 한다. 점수와 복습 기록은 그대로 둔다
-    if (p.stage !== STAGE) for (const k of Object.keys(langs)) { const { level, recent, ...rest } = langs[k]; langs[k] = rest; }
+    const changed = p.stage === 2 ? ['hanja'] : Object.keys(langs); // 2에서 3으로는 한자만 바뀌었다
+    if (p.stage !== STAGE) for (const k of changed.filter(k => langs[k])) { const { level, recent, ...rest } = langs[k]; langs[k] = rest; }
     return { stage: STAGE, langs, words: p.words || [], days: p.days || [], won: { ...EMPTY.won, ...(p.won || {}) }, settings: { ...EMPTY.settings, ...(p.settings || {}) } };
   } catch {
     return structuredClone(EMPTY);
