@@ -1,15 +1,15 @@
 // 말마실 화면: 홈(언어 고르기) → 언어별 탭 (놀이 / 낱말 뜻 / 맞춤법 / 글자 / 설정)
 import { findWords, suggest, categories } from './dict.js';
 import { compileRules, checkSpelling } from './spell.js';
-import { pickRound, recordAnswer, recordRoundStart, recordRoundEnd, cheer, makeWordQuestions, hanjaBank, allChars, topic, upTo, mixFor, makeSayingQuestions, makeReadingQuestions, orderOk, newLeft } from './game.js';
+import { pickRound, recordAnswer, recordRoundStart, recordRoundEnd, cheer, makeWordQuestions, hanjaBank, allChars, topic, upTo, mixFor, makeSayingQuestions, makeReadingQuestions, orderOk, newLeft, ROUND, SIZES as COUNTS } from './game.js';
 import * as store from './store.js';
-import { speak, canSpeak, canSpeakLang, onVoices, listen, canListen } from './speech.js';
+import { speak, hush, canSpeak, canSpeakLang, onVoices, listen, canListen } from './speech.js';
 import { today, daysBetween, dueQuestions, addDay, weekDays, suggestLevel, LEVELS } from './review.js';
 import { icon, lane, medal } from './art.js';
 import { BOARD, BADGES, counts, stampsOn, hasBadge, nextBadge, newRewards } from './reward.js';
-import { vocab, makeLangQuestions, findVocab, VOICE } from './lang.js';
+import { vocab, makeLangQuestions, findVocab, firstSense, withWords, VOICE } from './lang.js';
 
-const VERSION = '0.1.0-22f7779';
+const VERSION = '0.1.0-55f4449';
 
 // 언어별 이름과 탭. 문제가 준비된 언어만 둔다 (준비 안 된 언어는 홈에 보이지 않음).
 const LANGS = {
@@ -17,11 +17,11 @@ const LANGS = {
     mark: '우리말', tag: 'ko', how: '맞는 말을 누르세요.' },
   hanja: { badge: '漢', name: '한자', desc: '낱말 속 한자의 뜻과 소리', tabs: ['game', 'char', 'set'],
     mark: '漢字', tag: 'ko', how: '물음에 맞는 뜻이나 글자를 누르세요.' },
-  ja: { badge: 'あ', name: '일본어', desc: '아는 한자어로 배우는 일본어', tabs: ['game', 'vocab', 'set'],
+  ja: { badge: 'あ', name: '일본어', desc: '인사말부터 신문 낱말까지 일본어', tabs: ['game', 'vocab', 'set'],
     mark: '日本語', tag: 'ja', how: '일본어를 보고 맞는 말을 누르세요.' },
-  zh: { badge: '中', name: '중국어', desc: '아는 한자어로 배우는 중국어', tabs: ['game', 'vocab', 'set'],
+  zh: { badge: '中', name: '중국어', desc: '인사말부터 신문 낱말까지 중국어', tabs: ['game', 'vocab', 'set'],
     mark: '中文', tag: 'zh-CN', how: '중국어를 보고 맞는 말을 누르세요.' },
-  en: { badge: 'A', name: '영어', desc: '가게와 휴대폰에서 보는 영어', tabs: ['game', 'vocab', 'set'],
+  en: { badge: 'A', name: '영어', desc: '간판 말부터 뉴스 낱말까지 영어', tabs: ['game', 'vocab', 'set'],
     mark: 'English', tag: 'en', how: '영어를 보고 맞는 뜻을 누르세요.' },
 };
 const TAB_NAMES = { game: '놀이', word: '낱말 뜻', spell: '맞춤법', char: '글자', vocab: '낱말', set: '설정' };
@@ -29,9 +29,9 @@ const LEVEL_NAMES = ['입문', '초급', '중급', '고급', '특급'];
 // 단계는 학교급으로 나누지만, 화면에는 단계 이름만 쓴다 (초등학교, 영유아 같은 말은 쓰지 않는다).
 const LEVEL_DESC = { ko: ['소리 흉내, 반대말, 세는 말', '기본 맞춤법, 쉬운 낱말, 속담', '헷갈리는 맞춤법, 관용구, 생활 낱말', '뉴스에 나오는 한자어, 띄어쓰기, 짧은 글 읽기', '비슷한 말 구별, 계약·법률 낱말, 짧은 글 읽기'],
   hanja: ['8·7급: 숫자와 자연, 가족 글자', '6·5급: 학교와 생활 글자', '4급: 생활 낱말과 쉬운 사자성어의 글자', '3급: 신문과 책에서 보는 글자', '2·1급: 드물게 쓰는 글자와 어려운 사자성어'],
-  ja: ['가족과 몸, 숫자, 인사말', '쉬운 낱말과 표현, 짧은 문장', '긴 생활 문장, 빈칸, 듣기', '뉴스와 안내문, 짧은 글 읽기', '신문과 계약서 문장, 짧은 글 읽기'],
-  zh: ['가족과 몸, 숫자, 인사말', '쉬운 낱말과 표현, 짧은 문장', '긴 생활 문장, 빈칸, 순서', '뉴스와 안내문, 짧은 글 읽기', '신문과 계약서 문장, 짧은 글 읽기'],
-  en: ['가족과 몸, 빛깔, 숫자', '영어 글자, 간판, 짧은 문장', '안내문과 긴 생활 문장', '뉴스와 병원·은행 말, 짧은 글 읽기', '신문과 계약서 문장, 짧은 글 읽기'] };
+  ja: ['가족과 몸, 숫자, 인사말', '날마다 쓰는 움직임과 느낌, 짧은 문장', '생활 낱말과 긴 문장, 듣기', '뉴스와 안내문 낱말, 짧은 글 읽기', '신문과 책의 어려운 낱말, 짧은 글 읽기'],
+  zh: ['HSK 1급: 가족과 몸, 숫자, 인사말', 'HSK 2·3급: 쉬운 낱말과 짧은 문장', 'HSK 4급: 생활 낱말과 긴 문장', 'HSK 5급: 뉴스와 안내문, 짧은 글 읽기', 'HSK 6급: 신문 낱말과 네 글자 말, 짧은 글 읽기'],
+  en: ['가족과 몸, 빛깔, 숫자', '영어 글자, 간판, 기본 낱말', '안내문, 생활 낱말과 긴 문장', '뉴스와 병원·은행 낱말, 짧은 글 읽기', '신문과 책의 어려운 낱말, 짧은 글 읽기'] };
 const levelName = n => LEVEL_NAMES[n - 1];
 const LEVEL_LIST = Array.from({ length: LEVELS }, (_, i) => i + 1);
 const SIZES = ['작게', '보통', '크게', '아주 크게'];
@@ -176,10 +176,24 @@ function gameHome() {
     el('div', { className: 'ox', textContent: L.mark, lang: L.tag }),
     el('button', { className: 'chip lvnow', type: 'button', textContent: `${levelName(lp().level)} 단계 · 바꾸기`, onclick: () => go(LANG, 'set') }),
     el('p', { textContent: L.how }),
-    el('p', { className: 'note', textContent: `한 판에 ${Object.values(mixFor(LANG, lp().level)).reduce((a, b) => a + b, 0)}문제 · 지금까지 ${g.correct}문제 맞히셨어요` }),
+    el('p', { className: 'note', textContent: `지금까지 ${g.correct}문제 맞히셨어요` }),
     due ? el('p', { className: 'duenote', textContent: `오늘 복습할 문제가 ${due}개 있어요` }) : null,
     ...allDone(),
+    countButtons(),
     el('button', { className: 'big', id: 'gStart', textContent: `${L.name} 놀이 시작`, onclick: startRound })));
+}
+// 한 판에 풀 문제 수: 5, 10, 15, 20 (모든 언어에 함께 쓰고 기억한다)
+const roundSize = () => (COUNTS.includes(prog.settings.count) ? prog.settings.count : ROUND);
+function countButtons() {
+  const bar = el('div', { className: 'lvbar count', id: 'gCount', role: 'group', ariaLabel: '한 판에 풀 문제 수' }, ...COUNTS.map(n => {
+    const b = el('button', { type: 'button', textContent: `${n}문제`, onclick: () => {
+      commit({ ...prog, settings: { ...prog.settings, count: n } });
+      bar.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    } });
+    b.setAttribute('aria-pressed', String(n === roundSize()));
+    return b;
+  }));
+  return bar;
 }
 // 그 단계의 새 문제를 다 풀었을 때: 알리고 다음 단계를 권한다
 function allDone() {
@@ -189,23 +203,40 @@ function allDone() {
     lv < LEVELS ? el('button', { className: 'big alt', id: 'gUp', type: 'button', textContent: `${levelName(lv + 1)} 단계로 가기`, onclick: () => { setLevel(lv + 1); gameHome(); } }) : null].filter(Boolean);
 }
 function startRound() {
-  const qs = pickRound(BANKS[LANG], lp(), Math.random, mixFor(LANG, lp().level), today(), lp().level);
+  const qs = pickRound(BANKS[LANG], lp(), Math.random, mixFor(LANG, lp().level), today(), lp().level, roundSize());
   commitLang(recordRoundStart(lp()));
   G = { qs, i: 0, score: 0, res: [] };
   showQ();
 }
 // 듣기 문제는 그 나라 목소리가 있을 때만 소리로 내고, 없으면 글로 보여 준다
-const byEar = q => q.listen && canSpeakLang(q.voice);
-const wordBox = (q, main, hint) => el('div', { className: 'gword' + (q.passage ? ' text' : main.length > 8 ? ' long' : '') }, el('b', { textContent: main, lang: q.tag }), hint ? el('span', { textContent: hint }) : null);
+// 소리가 안 나는 것을 알았거나(MUTE), 설정에서 껐으면 글로 푼다
+const MUTE = new Set();
+const earOn = () => prog.settings.ear !== false;
+const byEar = q => q.listen && earOn() && !MUTE.has(q.voice) && canSpeakLang(q.voice);
+// 긴 영어 낱말이 중간에 끊기지 않게, 가장 긴 낱말의 글자 수(대문자는 더 넓다)로 글자 크기의 위쪽을 정한다
+const fit = (b, text) => {
+  const n = Math.max(...text.split(/[^A-Za-z]+/).map(w => w.length * (w === w.toUpperCase() ? 1.2 : 1)));
+  if (n > 6) { b.classList.add('fit'); b.style.setProperty('--n', n); }
+  return b;
+};
+const wordBox = (q, main, hint) => el('div', { className: 'gword' + (q.passage ? ' text' : main.length > 8 ? ' long' : '') }, q.passage ? el('b', { textContent: main, lang: q.tag }) : fit(el('b', { textContent: main, lang: q.tag }), main), hint ? el('span', { textContent: hint }) : null);
 function listenBox(q) {
-  const play = () => speak(q.say, { lang: q.voice, rate: 0.8 });
+  // 글자로 바꿔 푼다. 앱을 다시 열 때까지 이 언어의 듣기 문제는 모두 글자로 낸다
+  const toText = note => {
+    if (!box.isConnected) return;
+    MUTE.add(q.voice); hush();
+    box.replaceWith(...[note ? el('p', { className: 'note', id: 'gMute', textContent: note }) : null, wordBox(q, q.main)].filter(Boolean));
+    game.querySelector('.gq').textContent = q.ask || q.q;
+  };
+  const play = () => speak(q.say, { lang: q.voice, rate: 0.8, onFail: () => toText('소리가 나오지 않아 글자로 바꿨어요.') });
   const box = el('div', { className: 'gword ear' },
     el('button', { className: 'big', id: 'gListen', type: 'button', onclick: play }, icon('say'), '다시 듣기'),
-    el('button', { className: 'big alt', id: 'gRead', type: 'button', textContent: '글자로 보기', onclick: () => box.replaceWith(wordBox(q, q.main)) }));
+    el('button', { className: 'big alt', id: 'gRead', type: 'button', textContent: '안 들려요, 글자로 풀기', onclick: () => toText('') }));
   play();
   return box;
 }
 function showQ() {
+  hush();
   const q = G.qs[G.i], ear = byEar(q);
   const dots = el('span', { className: 'dots' }, ...G.qs.map((_, k) => el('i', { className: G.res[k] === true ? 'o' : G.res[k] === false ? 'x' : k === G.i ? 'now' : '' })));
   const box = q.parts ? orderBox(q) : el('div', { className: 'opts' + (q.glyph ? ' glyphs' : '') },
@@ -272,7 +303,7 @@ function answered(ok) {
   next.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 function endRound() {
-  commitLang(recordRoundEnd(lp(), G.score));
+  commitLang(recordRoundEnd(lp(), G.score, G.qs.length));
   const n = G.qs.length, score = G.score;
   G = null;
   // 최근 3판을 보고 단계를 권한다. 저절로 바꾸지 않고, 한 번 물었으면 다시 3판을 모은다.
@@ -431,12 +462,27 @@ function vocabCard(v) {
   const and = v.w && topic(v.w) === '은' ? '과' : '와';
   return el('div', { className: 'card' },
     el('div', { className: 'vhead' },
-      el('div', {}, el('b', { className: 'vmain' + (v.main.length > 8 ? ' long' : ''), textContent: v.main, lang: v.tag }), el('span', { className: 'vko', textContent: v.ko }),
+      el('div', {}, fit(el('b', { className: 'vmain' + (v.main.length > 8 ? ' long' : ''), textContent: v.main, lang: v.tag }), v.main), el('span', { className: 'vko', textContent: v.ko }),
         v.sub ? el('span', { className: 'note', textContent: v.sub, lang: v.tag }) : null),
       sayLangBtn(v.say, VOICE[v.lang])),
     el('p', {}, el('b', { textContent: '뜻: ' }), v.m),
     v.at ? el('p', { className: 'note', textContent: `보는 곳: ${v.at}` }) : null,
     v.w ? el('p', { className: v.same ? '' : 'differ', textContent: v.same ? `한국어 '${v.w}(${v.h})'${and} 뜻이 같아요.` : `한국어 '${v.w}(${v.h})'${and} 뜻이 달라요. 한국어로는 '${v.koM}'이라는 뜻이에요.` }) : null);
+}
+// 낱말이 많은 주제는 60개씩 펼친다
+const MORE = 60;
+function vocabGrid(list, draw) {
+  const box = el('div'), grid = el('div', { className: 'vgrid' + (list.some(v => v.t === '문장') ? ' wide' : '') });
+  const more = el('button', { className: 'big alt more', type: 'button' });
+  const add = () => {
+    const from = grid.childElementCount, kids = list.slice(from, from + MORE).map(draw), left = list.length - from - kids.length;
+    grid.append(...kids);
+    if (left) more.textContent = `더 보기 (${left}개 남음)`; else more.remove();
+    if (from) kids[0].focus();
+  };
+  box.append(grid, more);
+  more.onclick = add; add();
+  return [box];
 }
 function renderVocab() {
   const box = $('#tab-vocab'), list = VOCAB[LANG];
@@ -449,11 +495,11 @@ function renderVocab() {
     el('label', { htmlFor: 'vocabInp', className: 'lbl', textContent: '궁금한 낱말' }),
     el('div', { className: 'row' }, inp, el('button', { className: 'go', textContent: '찾기' })));
   form.onsubmit = e => { e.preventDefault(); const t = inp.value.trim(); if (t) show(findVocab(list, t), t); inp.blur(); };
-  box.replaceChildren(form, out, ...byLevel(list, (part, n) => [...new Set(part.map(v => v.c))].flatMap(c => [
+  box.replaceChildren(form, out, ...byLevel(list, part => [...new Set(part.map(v => v.c))].flatMap(c => [
     el('h2', { className: 'sub', textContent: c }),
-    el('div', { className: 'vgrid' + (n > 3 ? ' wide' : '') }, ...part.filter(v => v.c === c).map(v => el('button', { className: 'vbtn', type: 'button',
+    ...vocabGrid(part.filter(v => v.c === c), v => el('button', { className: 'vbtn' + (/[a-z]{9}|[A-Z]{8}/.test(v.main) ? ' full' : ''), type: 'button',
       onclick: () => { inp.value = v.w || v.main; show([v]); window.scrollTo({ top: 0, behavior: 'smooth' }); } },
-      el('b', { textContent: v.main, lang: v.tag }), el('span', { textContent: v.w || (v.t ? v.m : v.ko) }))))]), '낱말'));
+      el('b', { textContent: v.main, lang: v.tag }), el('span', { textContent: v.w || (v.t ? v.m : v.letter ? v.ko : firstSense(v.m)) })))]), '낱말'));
 }
 
 // ---------- 말로 입력 ----------
@@ -484,12 +530,20 @@ function renderSettings() {
     reset.dataset.sure = '1'; reset.textContent = '정말 지울까요? 한 번 더 누르면 지워져요';
   };
   const size = prog.settings.size;
+  const hasEar = BANKS[LANG].some(q => q.listen);
   fill($('#tab-set'),
     el('h2', { className: 'sub first', textContent: '글자 크기' }),
     el('div', { className: 'size', role: 'group', ariaLabel: '글자 크기' },
       el('button', { id: 'sizeDown', type: 'button', textContent: '가−', ariaLabel: '글자 작게', disabled: size <= 0, onclick: () => { setSize(size - 1); renderSettings(); } }),
       el('b', { id: 'sizeNow', textContent: SIZES[size] }),
       el('button', { id: 'sizeUp', type: 'button', textContent: '가+', ariaLabel: '글자 크게', disabled: size >= 3, onclick: () => { setSize(size + 1); renderSettings(); } })),
+    hasEar ? el('h2', { className: 'sub', textContent: '듣기 문제' }) : null,
+    hasEar ? el('div', { className: 'lvbar', id: 'earSet', role: 'group', ariaLabel: '듣기 문제' }, ...[[true, '소리로'], [false, '글자로']].map(([on, t]) => {
+      const b = el('button', { type: 'button', textContent: t, onclick: () => { if (on) MUTE.clear(); commit({ ...prog, settings: { ...prog.settings, ear: on } }); renderSettings(); } });
+      b.setAttribute('aria-pressed', String(on === earOn()));
+      return b;
+    })) : null,
+    hasEar ? el('p', { className: 'note', textContent: !earOn() ? '듣기 문제를 글자로 보여 드려요.' : canSpeakLang(BANKS[LANG].find(q => q.listen).voice) ? '소리가 나오지 않으면 저절로 글자로 바뀌어요.' : `이 기기에는 ${L.name} 목소리가 없어서 글자로 보여 드려요.` }) : null,
     el('h2', { className: 'sub', textContent: `${L.name} 단계` }),
     levelButtons('lvSet', lp().level, n => { setLevel(n); G = null; renderSettings(); }),
     lp().level ? el('p', { className: 'note', id: 'lvDesc', textContent: `${levelName(lp().level)}: ${LEVEL_DESC[LANG][lp().level - 1]}` }) : null,
@@ -497,7 +551,7 @@ function renderSettings() {
     el('div', { className: 'stat' },
       el('div', {}, el('b', { textContent: g.plays }), '놀이한 판'),
       el('div', {}, el('b', { textContent: g.correct }), '맞힌 문제'),
-      el('div', {}, el('b', { textContent: g.best }), '최고 점수')),
+      el('div', {}, el('b', { textContent: g.best }), '한 판 최고')),
     ...badgeList(),
     el('h2', { className: 'sub', textContent: `복습할 문제 ${again.length}개` }),
     again.length ? el('ul', { className: 'list', id: 'again' }, ...again.slice(0, 15).map(q => el('li', {},
@@ -517,13 +571,13 @@ async function boot() {
   $('#ver').textContent = '버전 ' + VERSION;
   $('#spellNote').textContent = '';
   const get = n => fetch(`data/${n}.json`).then(r => r.json());
-  const [dict, bank, hanja, story, sayings, reading, ja, zh, en] = await Promise.all(['dict', 'game-bank', 'hanja', 'hanja-story', 'sayings', 'reading', 'ja', 'zh', 'en'].map(get));
+  const [dict, bank, hanja, story, sayings, reading, ja, zh, en, zhWords] = await Promise.all(['dict', 'game-bank', 'hanja', 'hanja-story', 'sayings', 'reading', 'ja', 'zh', 'en', 'zh-words'].map(get));
   STORY = story;
   DICT = dict;
   CHARS = new Map(allChars(dict, hanja).map(c => [c.ch, c]));
   BANKS.ko = [...bank.filter(q => q.kind !== '한자'), ...makeWordQuestions(dict, bank), ...makeSayingQuestions(sayings), ...makeReadingQuestions('ko', reading.ko)];
   BANKS.hanja = hanjaBank(dict, hanja, sayings);
-  for (const [k, data] of Object.entries({ ja, zh, en })) {
+  for (const [k, data] of Object.entries({ ja, zh: withWords(zh, zhWords), en })) {
     VOCAB[k] = vocab(k, data, dict);
     BANKS[k] = [...makeLangQuestions(VOCAB[k]), ...makeReadingQuestions(k, reading[k])];
   }

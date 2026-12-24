@@ -21,16 +21,33 @@ export function onVoices(fn) {
   if (synth.addEventListener) synth.addEventListener('voiceschanged', fn);
 }
 
-export function speak(text, { rate = 0.9, lang = 'ko-KR' } = {}) {
+// 소리가 정말 났는지는 기기가 알려 주는 신호로 짐작한다: 시작 신호가 없거나, 오류이거나,
+// 시작하자마자 끝나면(목소리 자료가 없는 기기) onFail을 한 번 부른다.
+export const START_WAIT = 4000; // 첫 소리는 늦게 나는 기기가 있다
+const TOO_SHORT = 120;
+let current = null; // 읽는 동안 붙들어 둔다 (놓치면 끝 신호가 오지 않는 브라우저가 있다)
+export function speak(text, { rate = 0.9, lang = 'ko-KR', onFail } = {}) {
   if (!canSpeak || !text) return false;
+  if (current) { clearTimeout(current.timer); current.done = true; }
   synth.cancel();
   const u = new SpeechSynthesisUtterance(String(text).replace(/_{2,}/g, ' 무엇 '));
   u.lang = lang;
   u.rate = rate;
   const v = voiceFor(lang);
   if (v) u.voice = v;
+  const me = current = { u, done: false, timer: 0 };
+  const finish = failed => { if (me.done) return; me.done = true; clearTimeout(me.timer); if (failed && onFail) onFail(); };
+  let began = 0;
+  u.onstart = () => { began = Date.now(); clearTimeout(me.timer); };
+  u.onend = () => finish(!began || Date.now() - began < TOO_SHORT);
+  u.onerror = e => finish(!e || !['interrupted', 'canceled'].includes(e.error));
+  me.timer = setTimeout(() => finish(true), START_WAIT);
+  if (synth.resume) synth.resume(); // 멈춘 채로 남아 있는 기기가 있다
   synth.speak(u);
   return true;
+}
+export function hush() { // 다음 문제로 넘어가면 읽던 것을 멈춘다
+  if (current) { clearTimeout(current.timer); current.done = true; current = null; if (canSpeak) synth.cancel(); }
 }
 
 // 말로 입력: 들은 말을 돌려준다. 못 들으면 빈 문자열.

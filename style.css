@@ -96,6 +96,7 @@ a{color:var(--green)}footer a{color:inherit}
 .gword b{display:block;font-size:min(3rem,17vw);line-height:1.25;color:var(--green)}
 .gword span:not(.ic){font-size:1.3rem;color:var(--soft)}
 .gword.long b{font-size:1.75rem;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+.gword b.fit{font-size:min(3rem,17vw,calc((100vw - 72px)/var(--n)/.7))}.gword.long b.fit{font-size:min(1.75rem,calc((100vw - 72px)/var(--n)/.7))}
 .gword.text{text-align:left}.gword.text b{font-size:1.2rem;line-height:1.65;font-weight:600;color:var(--ink)}
 .gword.text b:is([lang=ja],[lang^=zh]){word-break:normal;overflow-wrap:break-word;line-break:strict}
 #gListen .ic{margin-right:.4em}
@@ -169,8 +170,11 @@ a{color:var(--green)}footer a{color:inherit}
 .vmain.long{font-size:1.45rem;line-height:1.45;overflow-wrap:anywhere}
 .vko{font-size:1.25rem;font-weight:700;color:var(--green);margin-right:.6em}
 .differ{color:var(--wrongT);font-weight:700}
+.vmain.fit{font-size:min(2.2rem,calc((100vw - 150px)/var(--n)/.7))}.vmain.long.fit{font-size:min(1.45rem,calc((100vw - 150px)/var(--n)/.7))}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr));gap:10px}
 .vgrid.wide{grid-template-columns:1fr}
+.vgrid{grid-auto-flow:dense}
+.vbtn.full{grid-column:1/-1} /* 긴 영어 낱말이 중간에 끊기지 않게 한 줄을 다 쓴다 */
 .vbtn{min-height:80px;padding:10px;border-radius:18px;border:0;background:var(--card);box-shadow:var(--lift)}
 .vbtn b{display:block;font-size:1.25rem;line-height:1.35}
 .vbtn span{color:var(--soft);font-size:.95rem}
@@ -178,6 +182,8 @@ a{color:var(--green)}footer a{color:inherit}
 /* 단계와 설정 */
 .lvbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(2.8rem,1fr));gap:4px;margin:12px 0;padding:6px;border-radius:20px;background:light-dark(#e1e8e0,#1b231e)}
 .lvbar button{font-weight:700;font-size:.9rem;min-height:56px;padding:0;border-radius:15px;border:0;background:none}
+.lvbar.count{width:100%;grid-template-columns:repeat(4,minmax(0,1fr));margin:14px 0 0}[data-size="3"] .lvbar.count{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dots:has(:nth-child(11)){gap:3px}
 .lvbar [aria-pressed=true]{background:var(--fill);color:var(--onG)}
 [data-size="3"] .lvbar{grid-template-columns:repeat(3,minmax(0,1fr))}
 .size{display:flex;gap:10px;align-items:center;padding:8px;border-radius:24px;background:var(--card);box-shadow:var(--lift)}

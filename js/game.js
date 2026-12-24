@@ -2,7 +2,8 @@
 // 기록(prog)은 언어 하나의 기록 {game, review, seen} 이다 (store.langProg)
 import { dueQuestions, reviewAnswer } from './review.js';
 
-export const ROUND = 5;
+export const ROUND = 5; // 한 판의 기본 문제 수
+export const SIZES = [5, 10, 15, 20]; // 고를 수 있는 문제 수. 종류별 개수(MIXES)는 5문제 기준이고 배수로 늘린다
 
 // 단계별 보기 개수(정답 포함): 입문 2, 초급 3, 중급부터 4
 export const CHOICES = [2, 3, 4, 4, 4];
@@ -18,7 +19,7 @@ export function pickWrong(right, pools, n, rand = Math.random) {
   return out;
 }
 
-function shuffle(a, rand = Math.random) {
+export function shuffle(a, rand = Math.random) {
   const b = [...a];
   for (let i = b.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
@@ -29,12 +30,12 @@ function shuffle(a, rand = Math.random) {
 
 // 한 판 구성 (언어별): 한쪽 문제가 모자라면 다른 쪽으로 채움
 // 단계 기준은 학교급이다: 1 입문(영아기·유아기), 2 초급(초등), 3 중급(중등), 4 고급(고등), 5 특급(대학 이상)
-const KID = { 영아: 2, 유아: 3 }, NEWS = { 글: 1, 문장: 1, 빈칸: 1, 듣기: 1, 순서: 1 };
+const KID = { 영아: 2, 유아: 3 }, NEWS = { 뜻: 1, 글: 1, 문장: 1, 빈칸: 1, '듣기/순서': 1 };
 export const MIXES = {
   ko: { 1: KID, 2: { 맞춤법: 2, 속담: 2, 낱말: 1 }, 3: { 맞춤법: 2, 관용구: 1, 사자성어: 1, 낱말: 1 }, 4: { 낱말: 2, 글: 1, 맞춤법: 1, 사자성어: 1 }, 5: { 구별: 1, 낱말: 1, 글: 1, 맞춤법: 1, 사자성어: 1 } },
   hanja: { 1: KID, 2: { 한자: 3, 거꾸로: 2 }, 3: { 한자: 2, 거꾸로: 2, 성어: 1 }, 4: { 한자: 2, 거꾸로: 2, 성어: 1 }, 5: { 한자: 2, 거꾸로: 1, 성어: 2 } },
   ja: { 1: KID, 2: { 뜻: 1, 읽기: 1, 표현: 1, 문장: 1, 빈칸: 1 }, 3: { '뜻/읽기': 1, 문장: 1, 빈칸: 1, 듣기: 1, 순서: 1 }, 4: { '뜻/읽기': 1, 글: 1, '문장/빈칸': 1, 듣기: 1, 순서: 1 }, 5: NEWS },
-  zh: { 1: KID, 2: { 뜻: 2, 표현: 1, 문장: 1, 빈칸: 1 }, 3: { 뜻: 1, '비교/듣기': 1, 문장: 1, 빈칸: 1, 순서: 1 }, 4: { '뜻/비교': 1, 글: 1, '문장/빈칸': 1, 듣기: 1, 순서: 1 }, 5: NEWS },
+  zh: { 1: KID, 2: { 뜻: 2, 표현: 1, 문장: 1, 빈칸: 1 }, 3: { 뜻: 2, '비교/듣기': 1, '문장/빈칸': 1, 순서: 1 }, 4: { '뜻/비교': 2, 글: 1, '문장/빈칸': 1, '듣기/순서': 1 }, 5: { 뜻: 2, 글: 1, '문장/빈칸': 1, '듣기/순서': 1 } },
   en: { 1: KID, 2: { '뜻/읽기': 2, 표현: 1, 문장: 1, 빈칸: 1 }, 3: { 뜻: 1, 문장: 1, 빈칸: 1, 듣기: 1, 순서: 1 }, 4: { 뜻: 1, 글: 1, '문장/빈칸': 1, 듣기: 1, 순서: 1 }, 5: NEWS },
 };
 // 종류 이름에 '/'가 있으면 그중 아무거나
@@ -45,21 +46,22 @@ const AGAIN = 3; // 한 판에 내는 복습 문제 최대 개수 (새 문제가
 
 // 아직 안 푼 문제: 푼 적이 없고(seen) 틀려서 복습을 기다리는 것도 아닌 문제
 const isNew = prog => { const seen = new Set(prog.seen || []), review = prog.review || {}; return q => !seen.has(q.q) && !review[q.q]; };
-export const newLeft = (all, prog, level) => all.filter(q => q.lv === level && isNew(prog)(q)).length;
+export const newLeft = (all, prog, level) => { const fresh = isNew(prog); return all.filter(q => q.lv === level && fresh(q)).length; };
 
 // 한 판 문제 고르기. 푼 문제는 복습으로만 다시 나온다.
 // 1) 복습할 때가 된 틀린 문제 최대 3개  2) 종류별로 아직 안 푼 문제  3) 남은 복습  4) 다른 종류의 안 푼 문제
 // 5) 그 단계를 다 풀었으면 푼 지 가장 오래된 문제를 복습으로 (seen은 푼 차례대로 쌓인다)
 // 두 번째 복습부터는 recall: 보기를 가리고 먼저 떠올리게 한다.
 // level: 새 문제는 이 단계에서만, 복습은 이 단계와 그 아래에서 낸다 (0이면 단계를 가리지 않음).
-export function pickRound(all, prog, rand = Math.random, mix = MIX, day = '9999-12-31', level = 0) {
+export function pickRound(all, prog, rand = Math.random, mix = MIX, day = '9999-12-31', level = 0, size = ROUND) {
+  const times = size / ROUND;
   const bank = level ? all.filter(q => q.lv === level) : all;
   const seen = prog.seen || [], review = prog.review || {};
   const due = dueQuestions(upTo(all, level), review, day);
-  const picked = due.slice(0, AGAIN);
-  const left = () => ROUND - picked.length;
+  const picked = due.slice(0, AGAIN * times);
+  const left = () => size - picked.length;
   // 바로 앞 두 판에 나온 문장·속담·글(src)은 되도록 뒤로 미룬다
-  const last = new Set(seen.slice(-ROUND * 2));
+  const last = new Set(seen.slice(-size * 2));
   const recent = new Set(all.filter(q => q.src && last.has(q.q)).map(q => q.src));
   const lately = q => (q.src && recent.has(q.src) ? 1 : 0);
   const fresh = shuffle(bank.filter(isNew(prog)), rand).sort((a, b) => lately(a) - lately(b));
@@ -73,7 +75,7 @@ export function pickRound(all, prog, rand = Math.random, mix = MIX, day = '9999-
     }
   };
   const byKind = pool => { // 한 판 구성에 맞게 채운다
-    for (const k of Object.keys(mix)) add(pool.filter(q => isKind(k, q)), Math.min(mix[k] - picked.filter(q => isKind(k, q)).length, left()));
+    for (const k of Object.keys(mix)) add(pool.filter(q => isKind(k, q)), Math.min(mix[k] * times - picked.filter(q => isKind(k, q)).length, left()));
   };
   byKind(fresh);
   add(due, left());
@@ -290,9 +292,10 @@ export function recordRoundStart(prog) {
   return { ...prog, game: { ...g, plays: g.plays + 1 } };
 }
 
-export function recordRoundEnd(prog, score) {
+// 단계를 권할 때 쓰는 최근 점수는 문제 수가 달라도 견줄 수 있게 5문제 기준으로 바꿔 둔다
+export function recordRoundEnd(prog, score, n = ROUND) {
   const g = prog.game || { plays: 0, correct: 0, total: 0, best: 0 };
-  return { ...prog, game: { ...g, best: Math.max(g.best, score) }, recent: [...(prog.recent || []), score].slice(-3) };
+  return { ...prog, game: { ...g, best: Math.max(g.best, score) }, recent: [...(prog.recent || []), (score / n) * ROUND].slice(-3) };
 }
 
 export function cheer(score, n = ROUND) {
