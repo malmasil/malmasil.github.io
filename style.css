@@ -116,6 +116,7 @@ a{color:var(--green)}footer a{color:inherit}
 @media(min-width:600px){.opts{grid-template-columns:1fr 1fr}}
 .res{padding:16px 20px;background:var(--card);box-shadow:var(--lift);margin-top:16px;font-size:1.05rem}
 .res b{display:block;font-size:1.35rem;line-height:1.5}
+.story{margin:12px 0;padding:14px 18px;border-radius:14px;background:var(--tint);line-height:1.6}.story b{display:block;font-size:.95rem;color:var(--green)}
 .res.good b{color:var(--rightT)}.res.bad b{color:var(--wrongT)}
 .think{border:3px dashed var(--line);padding:18px;text-align:center}
 .think p{margin:0;font-size:1.2rem;font-weight:700}

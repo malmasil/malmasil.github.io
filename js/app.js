@@ -9,7 +9,7 @@ import { icon, lane, medal } from './art.js';
 import { BOARD, BADGES, counts, stampsOn, hasBadge, nextBadge, newRewards } from './reward.js';
 import { vocab, makeLangQuestions, findVocab, VOICE } from './lang.js';
 
-const VERSION = '0.1.0-f629f97';
+const VERSION = '0.1.0-817e493';
 
 // 언어별 이름과 탭. 문제가 준비된 언어만 둔다 (준비 안 된 언어는 홈에 보이지 않음).
 const LANGS = {
@@ -45,7 +45,7 @@ const el = (tag, props = {}, ...kids) => {
   return e;
 };
 
-let DICT = [], RULES = [], CHARS = new Map();
+let DICT = [], RULES = [], STORY = {}, CHARS = new Map();
 const BANKS = { ko: [], hanja: [], ja: [], zh: [], en: [] };
 const VOCAB = { ja: [], zh: [], en: [] };
 let prog = store.load();
@@ -268,7 +268,7 @@ function answered(ok) {
     : canSpeak ? el('div', { className: 'ex' }, el('span', { textContent: full }), sayBtn(q.passage ? q.say : full)) : null;
   const last = G.i + 1 >= G.qs.length;
   const next = el('button', { className: 'big', textContent: last ? '결과 보기' : '다음 문제', onclick: () => { G.i++; last ? endRound() : showQ(); } });
-  fill($('#gAfter'), res, listenRow, next);
+  fill($('#gAfter'), res, storyBox(q.ch), listenRow, next);
   next.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 function endRound() {
@@ -383,11 +383,14 @@ function byLevel(all, draw, noun) {
 }
 
 // ---------- 한자: 글자 ----------
+// 글자 이야기: 글자가 어떻게 만들어졌는지 한두 줄. 근거가 약한 글자는 없다 (docs/decisions/0014)
+const storyBox = ch => (STORY[ch] ? el('p', { className: 'story' }, el('b', { textContent: '글자 이야기' }), STORY[ch]) : null);
 function charCard(c) {
   return el('div', { className: 'card' },
     el('div', { className: 'hjrow' },
       el('span', { className: 'hjch large', textContent: c.ch, lang: 'ko-Hani' }),
       el('div', {}, ...c.readings.map(r => el('b', { className: 'reading', textContent: r })))),
+    ...[storyBox(c.ch)].filter(Boolean),
     el('p', {}, el('b', { textContent: '이 글자가 든 낱말' })),
     el('ul', { className: 'list' }, ...c.extra.map(x => el('li', {}, el('b', { textContent: x }))), ...c.words.map(w => {
       const d = DICT.find(x => x.w === w);
@@ -503,7 +506,7 @@ function renderSettings() {
     el('h2', { className: 'sub', textContent: '자료 출처' }),
     el('p', { className: 'note' }, '일본어 낱말은 ', link('JMdict', 'https://www.edrdg.org/jmdict/j_jmdict.html'), ' (EDRDG), 중국어 낱말은 ', link('CC-CEDICT', 'https://www.mdbg.net/chinese/dictionary?page=cc-cedict'),
       ' 자료에서 골라 고치고 더했으며, ', link('CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'), ' 조건을 따릅니다. 단계는 ', link('교육부 영어과 교육과정의 기본 어휘 목록', 'https://www.goe.go.kr/resource/old/BBSMSTR_000000030136/BBS_202307111028067791.pdf'), '과 한문 교육용 기초 한자(', link('위키낱말사전', 'https://ko.wiktionary.org/wiki/부록:한문_교육용_기초_한자_1800'), '), ', link('국립국어원 「한국어 학습용 어휘 목록」', 'https://www.korean.go.kr/front_eng/down/down_02V.do?etc_seq=70'), '(공공누리 제1유형)과 ',
-      link('HSK 낱말 목록', 'https://github.com/drkameleon/complete-hsk-vocabulary'), '(MIT)을 참고해 나누었습니다. 표현과 문장, 속담 풀이는 말마실에서 직접 썼습니다.'));
+      link('HSK 낱말 목록', 'https://github.com/drkameleon/complete-hsk-vocabulary'), '(MIT)을 참고해 나누었습니다. 표현과 문장, 속담 풀이는 말마실에서 직접 썼습니다. 글자 이야기는 ', link('《설문해자》', 'https://github.com/shuowenjiezi/shuowen'), '와 ', link('Make Me a Hanzi', 'https://github.com/skishore/makemeahanzi'), '의 풀이가 서로 맞는 글자만 우리말로 새로 썼습니다.'));
 }
 
 // ---------- 시작 ----------
@@ -512,7 +515,8 @@ async function boot() {
   $('#ver').textContent = '버전 ' + VERSION;
   $('#spellNote').textContent = '';
   const get = n => fetch(`data/${n}.json`).then(r => r.json());
-  const [dict, bank, hanja, sayings, reading, ja, zh, en] = await Promise.all(['dict', 'game-bank', 'hanja', 'sayings', 'reading', 'ja', 'zh', 'en'].map(get));
+  const [dict, bank, hanja, story, sayings, reading, ja, zh, en] = await Promise.all(['dict', 'game-bank', 'hanja', 'hanja-story', 'sayings', 'reading', 'ja', 'zh', 'en'].map(get));
+  STORY = story;
   DICT = dict;
   CHARS = new Map(allChars(dict, hanja).map(c => [c.ch, c]));
   BANKS.ko = [...bank.filter(q => q.kind !== '한자'), ...makeWordQuestions(dict, bank), ...makeSayingQuestions(sayings), ...makeReadingQuestions('ko', reading.ko)];
