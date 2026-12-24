@@ -174,7 +174,7 @@ a{color:var(--green)}footer a{color:inherit}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr));gap:10px}
 .vgrid.wide{grid-template-columns:1fr}
 .vgrid{grid-auto-flow:dense}
-.vbtn.full{grid-column:1/-1} /* 긴 영어 낱말이 중간에 끊기지 않게 한 줄을 다 쓴다 */
+.vbtn.full{grid-column:1/-1}.vbtn.full b.fit{font-size:min(1.25rem,calc((100vw - 76px)/var(--n)/.7))} /* 긴 낱말이 중간에 끊기지 않게 한 줄을 다 쓴다 */
 .vbtn{min-height:80px;padding:10px;border-radius:18px;border:0;background:var(--card);box-shadow:var(--lift)}
 .vbtn b{display:block;font-size:1.25rem;line-height:1.35}
 .vbtn span{color:var(--soft);font-size:.95rem}

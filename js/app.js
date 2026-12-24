@@ -9,7 +9,7 @@ import { icon, lane, medal } from './art.js';
 import { BOARD, BADGES, counts, stampsOn, hasBadge, nextBadge, newRewards } from './reward.js';
 import { vocab, makeLangQuestions, findVocab, firstSense, withWords, VOICE } from './lang.js';
 
-const VERSION = '0.1.0-55f4449';
+const VERSION = '0.1.0-ec23e1b';
 
 // 언어별 이름과 탭. 문제가 준비된 언어만 둔다 (준비 안 된 언어는 홈에 보이지 않음).
 const LANGS = {
@@ -29,7 +29,7 @@ const LEVEL_NAMES = ['입문', '초급', '중급', '고급', '특급'];
 // 단계는 학교급으로 나누지만, 화면에는 단계 이름만 쓴다 (초등학교, 영유아 같은 말은 쓰지 않는다).
 const LEVEL_DESC = { ko: ['소리 흉내, 반대말, 세는 말', '기본 맞춤법, 쉬운 낱말, 속담', '헷갈리는 맞춤법, 관용구, 생활 낱말', '뉴스에 나오는 한자어, 띄어쓰기, 짧은 글 읽기', '비슷한 말 구별, 계약·법률 낱말, 짧은 글 읽기'],
   hanja: ['8·7급: 숫자와 자연, 가족 글자', '6·5급: 학교와 생활 글자', '4급: 생활 낱말과 쉬운 사자성어의 글자', '3급: 신문과 책에서 보는 글자', '2·1급: 드물게 쓰는 글자와 어려운 사자성어'],
-  ja: ['가족과 몸, 숫자, 인사말', '날마다 쓰는 움직임과 느낌, 짧은 문장', '생활 낱말과 긴 문장, 듣기', '뉴스와 안내문 낱말, 짧은 글 읽기', '신문과 책의 어려운 낱말, 짧은 글 읽기'],
+  ja: ['JLPT N5 수준: 가족과 몸, 숫자, 인사말', 'JLPT N5·N4 수준: 날마다 쓰는 낱말과 짧은 문장', 'JLPT N3 수준: 생활 낱말과 긴 문장', 'JLPT N2 수준: 뉴스와 안내문, 짧은 글 읽기', 'JLPT N1 수준: 신문과 책의 낱말, 짧은 글 읽기'],
   zh: ['HSK 1급: 가족과 몸, 숫자, 인사말', 'HSK 2·3급: 쉬운 낱말과 짧은 문장', 'HSK 4급: 생활 낱말과 긴 문장', 'HSK 5급: 뉴스와 안내문, 짧은 글 읽기', 'HSK 6급: 신문 낱말과 네 글자 말, 짧은 글 읽기'],
   en: ['가족과 몸, 빛깔, 숫자', '영어 글자, 간판, 기본 낱말', '안내문, 생활 낱말과 긴 문장', '뉴스와 병원·은행 낱말, 짧은 글 읽기', '신문과 책의 어려운 낱말, 짧은 글 읽기'] };
 const levelName = n => LEVEL_NAMES[n - 1];
@@ -213,9 +213,10 @@ function startRound() {
 const MUTE = new Set();
 const earOn = () => prog.settings.ear !== false;
 const byEar = q => q.listen && earOn() && !MUTE.has(q.voice) && canSpeakLang(q.voice);
-// 긴 영어 낱말이 중간에 끊기지 않게, 가장 긴 낱말의 글자 수(대문자는 더 넓다)로 글자 크기의 위쪽을 정한다
+// 긴 낱말이 중간에 끊기지 않게, 가장 긴 낱말의 글자 수(대문자와 가나·한자는 더 넓다)로 글자 크기의 위쪽을 정한다
+const CJK = /^[ぁ-んァ-ヶー々\p{Script=Han}]{5,10}$/u;
 const fit = (b, text) => {
-  const n = Math.max(...text.split(/[^A-Za-z]+/).map(w => w.length * (w === w.toUpperCase() ? 1.2 : 1)));
+  const n = CJK.test(text) ? text.length * 1.65 : Math.max(...text.split(/[^A-Za-z]+/).map(w => w.length * (w === w.toUpperCase() ? 1.2 : 1)));
   if (n > 6) { b.classList.add('fit'); b.style.setProperty('--n', n); }
   return b;
 };
@@ -497,9 +498,9 @@ function renderVocab() {
   form.onsubmit = e => { e.preventDefault(); const t = inp.value.trim(); if (t) show(findVocab(list, t), t); inp.blur(); };
   box.replaceChildren(form, out, ...byLevel(list, part => [...new Set(part.map(v => v.c))].flatMap(c => [
     el('h2', { className: 'sub', textContent: c }),
-    ...vocabGrid(part.filter(v => v.c === c), v => el('button', { className: 'vbtn' + (/[a-z]{9}|[A-Z]{8}/.test(v.main) ? ' full' : ''), type: 'button',
+    ...vocabGrid(part.filter(v => v.c === c), v => el('button', { className: 'vbtn' + (/[a-z]{9}|[A-Z]{8}/.test(v.main) || (CJK.test(v.main) && v.main.length > 5) ? ' full' : ''), type: 'button',
       onclick: () => { inp.value = v.w || v.main; show([v]); window.scrollTo({ top: 0, behavior: 'smooth' }); } },
-      el('b', { textContent: v.main, lang: v.tag }), el('span', { textContent: v.w || (v.t ? v.m : v.letter ? v.ko : firstSense(v.m)) })))]), '낱말'));
+      fit(el('b', { textContent: v.main, lang: v.tag }), v.main), el('span', { textContent: v.w || (v.t ? v.m : v.letter ? v.ko : firstSense(v.m)) })))]), '낱말'));
 }
 
 // ---------- 말로 입력 ----------
@@ -562,7 +563,7 @@ function renderSettings() {
     el('h2', { className: 'sub', textContent: '자료 출처' }),
     el('p', { className: 'note' }, '일본어 낱말은 ', link('JMdict', 'https://www.edrdg.org/jmdict/j_jmdict.html'), ' (EDRDG), 중국어 낱말은 ', link('CC-CEDICT', 'https://www.mdbg.net/chinese/dictionary?page=cc-cedict'),
       ' 자료에서 골라 고치고 더했으며, ', link('CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'), ' 조건을 따릅니다. 단계는 ', link('교육부 영어과 교육과정의 기본 어휘 목록', 'https://www.goe.go.kr/resource/old/BBSMSTR_000000030136/BBS_202307111028067791.pdf'), ', ', link('국립국어원 「한국어 학습용 어휘 목록」', 'https://www.korean.go.kr/front_eng/down/down_02V.do?etc_seq=70'), '(공공누리 제1유형)과 ',
-      link('HSK 낱말 목록', 'https://github.com/drkameleon/complete-hsk-vocabulary'), '(MIT)을 참고해 나누었습니다. 한자의 급수는 ', link('hanja-grade-dataset', 'https://github.com/rycont/hanja-grade-dataset'), '을 참고했고, 뜻은 ', link('libhangul', 'https://github.com/libhangul/libhangul'), '의 한자 자료를 바탕으로 다듬었습니다(', link('사용 조건', 'licenses.txt'), '). 표현과 문장, 속담 풀이는 말마실에서 직접 썼습니다. 글자 이야기는 ', link('《설문해자》', 'https://github.com/shuowenjiezi/shuowen'), '와 ', link('Make Me a Hanzi', 'https://github.com/skishore/makemeahanzi'), '의 풀이가 서로 맞는 글자만 우리말로 새로 썼습니다.'));
+      link('HSK 낱말 목록', 'https://github.com/drkameleon/complete-hsk-vocabulary'), '(MIT)을, 일본어의 단계는 Jonathan Waller의 JLPT 낱말 목록을 정리한 ', link('yomitan-jlpt-vocab', 'https://github.com/stephenmk/yomitan-jlpt-vocab'), '(CC BY-SA 4.0)을 참고해 나누었습니다. JLPT는 공식 낱말 목록이 없습니다. 한자의 급수는 ', link('hanja-grade-dataset', 'https://github.com/rycont/hanja-grade-dataset'), '을 참고했고, 뜻은 ', link('libhangul', 'https://github.com/libhangul/libhangul'), '의 한자 자료를 바탕으로 다듬었습니다(', link('사용 조건', 'licenses.txt'), '). 표현과 문장, 속담 풀이는 말마실에서 직접 썼습니다. 글자 이야기는 ', link('《설문해자》', 'https://github.com/shuowenjiezi/shuowen'), '와 ', link('Make Me a Hanzi', 'https://github.com/skishore/makemeahanzi'), '의 풀이가 서로 맞는 글자만 우리말로 새로 썼습니다.'));
 }
 
 // ---------- 시작 ----------
@@ -571,13 +572,13 @@ async function boot() {
   $('#ver').textContent = '버전 ' + VERSION;
   $('#spellNote').textContent = '';
   const get = n => fetch(`data/${n}.json`).then(r => r.json());
-  const [dict, bank, hanja, story, sayings, reading, ja, zh, en, zhWords] = await Promise.all(['dict', 'game-bank', 'hanja', 'hanja-story', 'sayings', 'reading', 'ja', 'zh', 'en', 'zh-words'].map(get));
+  const [dict, bank, hanja, story, sayings, reading, ja, zh, en, zhWords, jaWords] = await Promise.all(['dict', 'game-bank', 'hanja', 'hanja-story', 'sayings', 'reading', 'ja', 'zh', 'en', 'zh-words', 'ja-words'].map(get));
   STORY = story;
   DICT = dict;
   CHARS = new Map(allChars(dict, hanja).map(c => [c.ch, c]));
   BANKS.ko = [...bank.filter(q => q.kind !== '한자'), ...makeWordQuestions(dict, bank), ...makeSayingQuestions(sayings), ...makeReadingQuestions('ko', reading.ko)];
   BANKS.hanja = hanjaBank(dict, hanja, sayings);
-  for (const [k, data] of Object.entries({ ja, zh: withWords(zh, zhWords), en })) {
+  for (const [k, data] of Object.entries({ ja: withWords(ja, jaWords, 'ja'), zh: withWords(zh, zhWords), en })) {
     VOCAB[k] = vocab(k, data, dict);
     BANKS[k] = [...makeLangQuestions(VOCAB[k]), ...makeReadingQuestions(k, reading[k])];
   }

@@ -7,10 +7,13 @@ const FONT = { ja: 'ja', zh: 'zh-Hans', en: 'en' };
 // 표현과 문장(t)에만 있는 것: b 빈칸, bw 빈칸의 틀린 보기, mw 틀린 뜻, parts 순서 맞추기 조각, alt 뜻이 같은 다른 순서
 const more = x => (x.t ? { t: x.t, b: x.b, bw: x.bw, mw: x.mw, parts: x.parts, alt: (x.alt || []).map(a => [...a].map(i => x.parts[i])) } : {});
 
-// 중국어 HSK 낱말(data/zh-words.json)을 손으로 고른 낱말(zh.json) 뒤에 붙인다 (docs/decisions/0016)
-// words: [글자, 병음, 한글 발음, 뜻, 단계, 주제 번호], near: 뜻이 비슷해서 함께 보기로 내면 안 되는 낱말
-export const withWords = (rows, { themes, words, near }) => [...rows, ...words.map(([z, py, ko, m, lv, c]) => ({ z, py, ko, m, lv, c: themes[c], same: true, ...(lv === 1 ? { age: 2 } : {}) }))]
-  .map(x => (near[x.z] ? { ...x, near: near[x.z].split(' ') } : x));
+// 시험 급수를 따른 낱말(data/zh-words.json, ja-words.json)을 손으로 고른 낱말 뒤에 붙인다 (docs/decisions/0016, 0017)
+// words: [글자, 병음이나 가나, 한글 발음, 뜻, 단계, 주제 번호], near: 뜻이 비슷해서 함께 보기로 내면 안 되는 낱말
+export const withWords = (rows, { themes, words, near }, lang = 'zh') => {
+  const [w, r] = lang === 'ja' ? ['j', 'kana'] : ['z', 'py'];
+  return [...rows, ...words.map(([main, read, ko, m, lv, c]) => ({ [w]: main, [r]: read, ko, m, lv, c: themes[c], same: true, ...(lv === 1 ? { age: 2 } : {}) }))]
+    .map(x => (near[x[w]] ? { ...x, near: [...(x.near || []), ...near[x[w]].split(' ')] } : x));
+};
 
 // 데이터 파일을 화면과 문제에서 함께 쓰는 모양으로 맞춘다.
 // main 그 나라 글자, ko 한글 발음, sub 가나·병음, m 뜻, w/h 한국어 낱말과 한자, same 한국어와 뜻이 같은지
