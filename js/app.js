@@ -9,7 +9,7 @@ import { icon, lane, medal } from './art.js';
 import { BOARD, BADGES, counts, stampsOn, hasBadge, nextBadge, newRewards } from './reward.js';
 import { vocab, makeLangQuestions, findVocab, firstSense, withWords, VOICE } from './lang.js';
 
-const VERSION = '0.1.0-ec23e1b';
+const VERSION = '0.1.0-5457a42';
 
 // 언어별 이름과 탭. 문제가 준비된 언어만 둔다 (준비 안 된 언어는 홈에 보이지 않음).
 const LANGS = {
@@ -31,7 +31,7 @@ const LEVEL_DESC = { ko: ['소리 흉내, 반대말, 세는 말', '기본 맞춤
   hanja: ['8·7급: 숫자와 자연, 가족 글자', '6·5급: 학교와 생활 글자', '4급: 생활 낱말과 쉬운 사자성어의 글자', '3급: 신문과 책에서 보는 글자', '2·1급: 드물게 쓰는 글자와 어려운 사자성어'],
   ja: ['JLPT N5 수준: 가족과 몸, 숫자, 인사말', 'JLPT N5·N4 수준: 날마다 쓰는 낱말과 짧은 문장', 'JLPT N3 수준: 생활 낱말과 긴 문장', 'JLPT N2 수준: 뉴스와 안내문, 짧은 글 읽기', 'JLPT N1 수준: 신문과 책의 낱말, 짧은 글 읽기'],
   zh: ['HSK 1급: 가족과 몸, 숫자, 인사말', 'HSK 2·3급: 쉬운 낱말과 짧은 문장', 'HSK 4급: 생활 낱말과 긴 문장', 'HSK 5급: 뉴스와 안내문, 짧은 글 읽기', 'HSK 6급: 신문 낱말과 네 글자 말, 짧은 글 읽기'],
-  en: ['가족과 몸, 빛깔, 숫자', '영어 글자, 간판, 기본 낱말', '안내문, 생활 낱말과 긴 문장', '뉴스와 병원·은행 낱말, 짧은 글 읽기', '신문과 책의 어려운 낱말, 짧은 글 읽기'] };
+  en: ['가족과 몸, 빛깔, 숫자', '영어 글자, 간판, 기본 낱말 800개 수준', '안내문, 생활 낱말과 긴 문장', '뉴스와 병원·은행, 교과서 낱말, 짧은 글 읽기', '신문과 책의 어려운 낱말, 짧은 글 읽기'] };
 const levelName = n => LEVEL_NAMES[n - 1];
 const LEVEL_LIST = Array.from({ length: LEVELS }, (_, i) => i + 1);
 const SIZES = ['작게', '보통', '크게', '아주 크게'];
@@ -572,13 +572,13 @@ async function boot() {
   $('#ver').textContent = '버전 ' + VERSION;
   $('#spellNote').textContent = '';
   const get = n => fetch(`data/${n}.json`).then(r => r.json());
-  const [dict, bank, hanja, story, sayings, reading, ja, zh, en, zhWords, jaWords] = await Promise.all(['dict', 'game-bank', 'hanja', 'hanja-story', 'sayings', 'reading', 'ja', 'zh', 'en', 'zh-words', 'ja-words'].map(get));
+  const [dict, bank, hanja, story, sayings, reading, ja, zh, en, zhWords, jaWords, enWords] = await Promise.all(['dict', 'game-bank', 'hanja', 'hanja-story', 'sayings', 'reading', 'ja', 'zh', 'en', 'zh-words', 'ja-words', 'en-words'].map(get));
   STORY = story;
   DICT = dict;
   CHARS = new Map(allChars(dict, hanja).map(c => [c.ch, c]));
   BANKS.ko = [...bank.filter(q => q.kind !== '한자'), ...makeWordQuestions(dict, bank), ...makeSayingQuestions(sayings), ...makeReadingQuestions('ko', reading.ko)];
   BANKS.hanja = hanjaBank(dict, hanja, sayings);
-  for (const [k, data] of Object.entries({ ja: withWords(ja, jaWords, 'ja'), zh: withWords(zh, zhWords), en })) {
+  for (const [k, data] of Object.entries({ ja: withWords(ja, jaWords, 'ja'), zh: withWords(zh, zhWords), en: withWords(en, enWords, 'en') })) {
     VOCAB[k] = vocab(k, data, dict);
     BANKS[k] = [...makeLangQuestions(VOCAB[k]), ...makeReadingQuestions(k, reading[k])];
   }
