@@ -9,7 +9,7 @@ import { icon, lane, medal } from './art.js';
 import { BOARD, BADGES, counts, stampsOn, hasBadge, nextBadge, newRewards } from './reward.js';
 import { vocab, makeLangQuestions, findVocab, firstSense, withWords, VOICE } from './lang.js';
 
-const VERSION = '0.1.0-52e472d';
+const VERSION = '0.1.0-c245d36';
 
 // 언어별 이름과 탭. 문제가 준비된 언어만 둔다 (준비 안 된 언어는 홈에 보이지 않음).
 const LANGS = {
@@ -571,7 +571,7 @@ function renderSettings() {
     el('h2', { className: 'sub', textContent: '자료 출처' }),
     el('p', { className: 'note' }, '일본어 낱말은 ', link('JMdict', 'https://www.edrdg.org/jmdict/j_jmdict.html'), ' (EDRDG), 중국어 낱말은 ', link('CC-CEDICT', 'https://www.mdbg.net/chinese/dictionary?page=cc-cedict'),
       ' 자료에서 골라 고치고 더했으며, ', link('CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/'), ' 조건을 따릅니다. 단계는 ', link('교육부 영어과 교육과정의 기본 어휘 목록', 'https://www.goe.go.kr/resource/old/BBSMSTR_000000030136/BBS_202307111028067791.pdf'), ', ', link('국립국어원 「한국어 학습용 어휘 목록」', 'https://www.korean.go.kr/front_eng/down/down_02V.do?etc_seq=70'), '(공공누리 제1유형)과 ',
-      link('HSK 낱말 목록', 'https://github.com/drkameleon/complete-hsk-vocabulary'), '(MIT)을, 일본어의 단계는 Jonathan Waller의 JLPT 낱말 목록을 정리한 ', link('yomitan-jlpt-vocab', 'https://github.com/stephenmk/yomitan-jlpt-vocab'), '(CC BY-SA 4.0)을 참고해 나누었습니다. JLPT는 공식 낱말 목록이 없습니다. 한자의 급수는 ', link('hanja-grade-dataset', 'https://github.com/rycont/hanja-grade-dataset'), '을 참고했고, 뜻은 ', link('libhangul', 'https://github.com/libhangul/libhangul'), '의 한자 자료를 바탕으로 다듬었습니다(', link('사용 조건', 'licenses.txt'), '). 표현과 문장, 속담 풀이는 말마실에서 직접 썼습니다. 글자 이야기는 ', link('《설문해자》', 'https://github.com/shuowenjiezi/shuowen'), '와 ', link('Make Me a Hanzi', 'https://github.com/skishore/makemeahanzi'), '의 풀이가 서로 맞는 글자만 우리말로 새로 썼습니다.'));
+      link('HSK 낱말 목록', 'https://github.com/drkameleon/complete-hsk-vocabulary'), '(MIT)을, 일본어의 단계는 Jonathan Waller의 JLPT 낱말 목록을 정리한 ', link('yomitan-jlpt-vocab', 'https://github.com/stephenmk/yomitan-jlpt-vocab'), '(CC BY-SA 4.0)을 참고해 나누었습니다. 영어 특급 낱말은 Octanove Labs의 ', link('C1/C2 어휘 목록', 'https://github.com/openlanguageprofiles/olp-en-cefrj'), '(CC BY-SA 4.0)에서 골랐습니다. JLPT는 공식 낱말 목록이 없습니다. 한자의 급수는 ', link('hanja-grade-dataset', 'https://github.com/rycont/hanja-grade-dataset'), '을 참고했고, 뜻은 ', link('libhangul', 'https://github.com/libhangul/libhangul'), '의 한자 자료를 바탕으로 다듬었습니다(', link('사용 조건', 'licenses.txt'), '). 표현과 문장, 속담 풀이는 말마실에서 직접 썼습니다. 글자 이야기는 ', link('《설문해자》', 'https://github.com/shuowenjiezi/shuowen'), '와 ', link('Make Me a Hanzi', 'https://github.com/skishore/makemeahanzi'), '의 풀이가 서로 맞는 글자만 우리말로 새로 썼습니다.'));
 }
 
 // ---------- 시작 ----------

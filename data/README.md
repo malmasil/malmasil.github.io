@@ -5,6 +5,7 @@
 | `ja.json` | JMdict (Electronic Dictionary Research and Development Group), jmdict-simplified 3.6.2 (2026-12-21) | CC BY-SA 4.0 |
 | `ja.json`, `zh.json`의 단계, `hanja.json`의 예시 낱말 일부 | 국립국어원 「한국어 학습용 어휘 목록」 (2003): https://www.korean.go.kr/front_eng/down/down_02V.do?etc_seq=70 | 공공누리 제1유형 (출처 표시) |
 | `en-words.json`의 낱말과 단계, `en.json`의 단계 | 교육부 고시 제2022-33호 [별책 14] 영어과 교육과정 기본 어휘: https://www.goe.go.kr/resource/old/BBSMSTR_000000030136/BBS_202307111028067791.pdf | 어떤 낱말을 넣고 어느 단계에 둘지 참고. 뜻과 한글 발음은 직접 썼고, 원문의 표는 넣지 않음 |
+| `en-words.json`의 특급 낱말 고르기 | Octanove Vocabulary Profile C1/C2 1.0 (Octanove Labs): https://github.com/openlanguageprofiles/olp-en-cefrj | CC BY-SA 4.0. 뜻과 한글 발음은 직접 씀 |
 | `en-words.json`의 `near` | JMdict, jmdict-simplified 3.6.2 (영어 풀이가 나란히 적힌 낱말끼리) | CC BY-SA 4.0 |
 | `en-words.json` 한글 발음 점검 | CMUdict: https://github.com/cmusphinx/cmudict | 대조에만 씀 (자료는 넣지 않음) |
 | `hanja.json`의 단계 | hanja-grade-dataset: https://github.com/rycont/hanja-grade-dataset | 글자가 몇 급인지만 참고. 급수 배정은 한국어문회의 것이고, 공식 사이트(www.hanja.re.kr)와는 대조하지 못했다 |
