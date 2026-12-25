@@ -162,7 +162,7 @@ a{color:var(--green)}footer a{color:inherit}
 .cat{font-weight:700;font-size:1.05rem;min-height:68px;border-radius:18px;border:0;background:var(--card);box-shadow:var(--lift)}
 .cat[aria-pressed=true]{background:var(--fill);color:var(--onG)}
 .catbox{padding:16px 18px;margin-top:12px;background:var(--card);box-shadow:var(--lift)}
-.catbox[hidden]{display:none}
+.catbox[hidden],#catMore[hidden]{display:none}
 .cathead{margin:0;font-weight:700;color:var(--green)}
 /* 다른 나라 낱말 */
 .vhead{display:flex;justify-content:space-between;align-items:center;gap:12px}

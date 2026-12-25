@@ -32,7 +32,7 @@ export function shuffle(a, rand = Math.random) {
 // 단계 기준은 학교급이다: 1 입문(영아기·유아기), 2 초급(초등), 3 중급(중등), 4 고급(고등), 5 특급(대학 이상)
 const KID = { 영아: 2, 유아: 3 }, NEWS = { 뜻: 1, 글: 1, 문장: 1, 빈칸: 1, '듣기/순서': 1 };
 export const MIXES = {
-  ko: { 1: KID, 2: { 맞춤법: 2, 속담: 2, 낱말: 1 }, 3: { 맞춤법: 2, 관용구: 1, 사자성어: 1, 낱말: 1 }, 4: { 낱말: 2, 글: 1, 맞춤법: 1, 사자성어: 1 }, 5: { 구별: 1, 낱말: 1, 글: 1, 맞춤법: 1, 사자성어: 1 } },
+  ko: { 1: KID, 2: { 맞춤법: 2, 속담: 1, 낱말: 2 }, 3: { 맞춤법: 1, 관용구: 1, 사자성어: 1, 낱말: 2 }, 4: { 낱말: 2, 글: 1, 맞춤법: 1, 사자성어: 1 }, 5: { 구별: 1, 낱말: 1, 글: 1, 맞춤법: 1, 사자성어: 1 } },
   hanja: { 1: KID, 2: { 한자: 3, 거꾸로: 2 }, 3: { 한자: 2, 거꾸로: 2, 성어: 1 }, 4: { 한자: 2, 거꾸로: 2, 성어: 1 }, 5: { 한자: 2, 거꾸로: 1, 성어: 2 } },
   ja: { 1: KID, 2: { 뜻: 1, 읽기: 1, 표현: 1, 문장: 1, 빈칸: 1 }, 3: { '뜻/읽기': 1, 문장: 1, 빈칸: 1, 듣기: 1, 순서: 1 }, 4: { '뜻/읽기': 1, 글: 1, '문장/빈칸': 1, 듣기: 1, 순서: 1 }, 5: NEWS },
   zh: { 1: KID, 2: { 뜻: 2, 표현: 1, 문장: 1, 빈칸: 1 }, 3: { 뜻: 2, '비교/듣기': 1, '문장/빈칸': 1, 순서: 1 }, 4: { '뜻/비교': 2, 글: 1, '문장/빈칸': 1, '듣기/순서': 1 }, 5: { 뜻: 2, 글: 1, '문장/빈칸': 1, '듣기/순서': 1 } },
@@ -121,20 +121,24 @@ export function topic(word) {
 // 뜻풀이에 그 낱말이 그대로 들어 있어 답이 보이는 낱말은 뺀다.
 // 틀린 보기는 같은 주제의 다른 낱말 뜻에서 고른다.
 export function makeWordQuestions(dict, bank = [], rand = Math.random) {
-  const stem = w => w.replace(/하다$/, '');
+  const stem = w => w.replace(/하다$/, ''), verb = d => d.m.endsWith('다');
   const covered = new Set(bank.filter(q => q.kind === '낱말')
     .map(q => (q.q.match(/'(.+?)'/) || [])[1]).filter(Boolean).map(stem));
   const clean = dict.filter(d => d.w && d.m && !d.m.includes(stem(d.w)));
   const asked = new Set(bank.map(q => q.q));
+  const byLevel = new Map([1, 2, 3, 4, 5].map(lv => [lv, clean.filter(o => o.lv === lv)])); // 틀린 보기는 같은 단계에서
   const out = [];
   for (const d of clean) {
-    const same3 = clean.filter(o => o.lv === d.lv); // 틀린 보기는 같은 단계에서
     if (covered.has(stem(d.w))) continue;
-    const q = `'${d.w}'${topic(d.w)} 무슨 뜻일까요?`;
+    // 소리가 같은 다른 낱말이 있으면(요금 인상, 좋은 인상) 문장 속에서 묻는다
+    const q = `${d.same ? `'${d.e.replace(/[.?!]$/, '')}'에서 ` : ''}'${d.w}'${topic(d.w)} 무슨 뜻일까요?`;
     if (asked.has(q)) continue;
-    const ok = o => o !== d && o.m !== d.m && !o.m.includes(stem(d.w)) && !similar(o.w, d.w);
-    const same = same3.filter(o => o.c === d.c && ok(o));
-    const wrong = pickWrong(d.m, [same, same3.filter(ok), clean.filter(ok)].map(p => p.map(o => o.m)), wrongCount(d.lv), rand);
+    const ok = o => o !== d && o.m !== d.m && !o.m.includes(stem(d.w)) && !similar(o.w, d.w) && !(d.near || []).includes(o.w);
+    // 끝말이 다르면('~하다'와 '~함') 답이 티가 나므로 말끝이 같은 낱말끼리 먼저 섞는다
+    const near = byLevel.get(d.lv).filter(ok), kin = near.filter(o => verb(o) === verb(d)), n = wrongCount(d.lv);
+    const pick = pools => pickWrong(d.m, pools.map(p => p.map(o => o.m)), n, rand);
+    let wrong = pick([kin.filter(o => o.c === d.c), kin]);
+    if (wrong.length < n) wrong = pick([kin.filter(o => o.c === d.c), kin, near, clean.filter(ok)]);
     if (!wrong.length) continue;
     out.push({
       q, right: d.m, wrong,

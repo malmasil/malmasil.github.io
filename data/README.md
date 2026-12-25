@@ -15,6 +15,7 @@
 | `zh-words.json`의 낱말·병음·급수, `zh.json`의 단계 | complete-hsk-vocabulary: https://github.com/drkameleon/complete-hsk-vocabulary | MIT, Copyright (c) 2026 Yanis Zafirópulos (전문은 `app/licenses.txt`) |
 | `zh.json`, `zh-words.json`의 `near` | CC-CEDICT (MDBG), cedict-json 1.3.20251213 | CC BY-SA 4.0 |
 
+- `dict-words.json`의 뜻과 예문은 말마실에서 직접 썼다. 단계도 직접 정했다. 한자 표기는 kengdic, 국립국어원 목록, 위키낱말사전, CC-CEDICT, JMdict와 대조에만 썼다 (자료는 넣지 않음).
 - `zh-words.json`, `ja-words.json`, `en-words.json`과 `ja.json`·`en.json`의 새 낱말은 한국어 뜻을 말마실에서 직접 썼다 (원어민 검토는 받지 못함).
 - 바꾼 점: 손으로 고른 낱말은 말마실 사전의 한자어와 겹치는 것에서 고르고, 뜻이 같은지 검토하고, 한글 발음과 한국어 뜻을 더했다.
 - `ja.json`, `ja-words.json`, `zh.json`, `zh-words.json`, `en-words.json`은 원본과 같은 CC BY-SA 4.0으로 배포한다: https://creativecommons.org/licenses/by-sa/4.0/

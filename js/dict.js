@@ -1,5 +1,23 @@
 // 낱말 사전: 입력한 말에서 낱말을 찾아 돌려준다 (AI 없음)
 
+// 사전에 더 넣은 낱말(data/dict-words.json)을 사전 모양으로 바꿔 이어 붙인다 (docs/decisions/0019)
+// 줄: [낱말, 한자('' 순우리말, '~' 한자말이 섞인 말), 뜻, 예문, 단계, 주제 번호, 소리가 같은 말이 있으면 1]
+// 글자의 뜻과 소리는 한자 자료에서 가져온다. 소리가 여럿인 글자는 hun에 '更경' → '고칠 경'처럼 적어 둔다.
+export function withDict(dict, { themes, hun = {}, near = [], rows }, chars) {
+  const groups = near.map(g => g.split(' '));
+  const reading = (ch, sound) => {
+    const all = (chars.get(ch) || { readings: [] }).readings;
+    return hun[ch + sound] || all.find(r => r.endsWith(sound)) || all[0];
+  };
+  const more = rows.map(([w, h, m, e, lv, c, same]) => ({
+    w, h: h === '~' ? '' : h, m, e, lv, c: themes[c], same: same === 1, mixed: h === '~',
+    p: !h ? '순우리말' : h === '~' ? '' : [...h].map((ch, i) => `${ch} ${reading(ch, w[i])}`).join(' + '),
+  }));
+  const kin = new Map();
+  for (const g of groups) for (const w of g) kin.set(w, [...(kin.get(w) || []), ...g]);
+  return [...dict, ...more].map(d => (kin.has(d.w) ? { ...d, near: kin.get(d.w) } : d));
+}
+
 // "공복이 무슨 뜻이야?", "결재와 결제" 같은 질문을 낱말만 남기고 정리한다
 export function cleanQuery(q) {
   return String(q)

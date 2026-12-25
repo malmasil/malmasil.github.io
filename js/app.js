@@ -1,5 +1,5 @@
 // 말마실 화면: 홈(언어 고르기) → 언어별 탭 (놀이 / 낱말 뜻 / 맞춤법 / 글자 / 설정)
-import { findWords, suggest, categories } from './dict.js';
+import { findWords, suggest, categories, withDict } from './dict.js';
 import { compileRules, checkSpelling } from './spell.js';
 import { pickRound, recordAnswer, recordRoundStart, recordRoundEnd, cheer, makeWordQuestions, hanjaBank, allChars, topic, upTo, mixFor, makeSayingQuestions, makeReadingQuestions, orderOk, newLeft, ROUND, SIZES as COUNTS } from './game.js';
 import * as store from './store.js';
@@ -9,7 +9,7 @@ import { icon, lane, medal } from './art.js';
 import { BOARD, BADGES, counts, stampsOn, hasBadge, nextBadge, newRewards } from './reward.js';
 import { vocab, makeLangQuestions, findVocab, firstSense, withWords, VOICE } from './lang.js';
 
-const VERSION = '0.1.0-5457a42';
+const VERSION = '0.1.0-52e472d';
 
 // 언어별 이름과 탭. 문제가 준비된 언어만 둔다 (준비 안 된 언어는 홈에 보이지 않음).
 const LANGS = {
@@ -327,7 +327,7 @@ function endRound() {
 function hanjaRows(d) {
   const parts = d.p.split('+').map(x => x.trim());
   return el('div', { className: 'hj' }, ...[...d.h].map((ch, i) => {
-    const others = ((CHARS.get(ch) || {}).words || []).filter(w => w !== d.w).slice(0, 4);
+    const others = DICT.filter(x => x.h.includes(ch) && x.w !== d.w).slice(0, 4).map(x => x.w);
     return el('div', { className: 'hjrow' },
       el('span', { className: 'hjch', textContent: ch, lang: 'ko-Hani' }),
       el('div', {},
@@ -340,7 +340,7 @@ function wordCard(d) {
   return el('div', { className: 'card' },
     el('h3', {}, d.w, d.h ? el('span', { className: 'hanja', textContent: ` (${d.h})` }) : null),
     el('p', {}, el('b', { textContent: '뜻: ' }), d.m),
-    d.h ? hanjaRows(d) : el('p', { textContent: '순우리말이에요.' }),
+    d.h ? hanjaRows(d) : el('p', { textContent: d.mixed ? '한자말과 우리말이 섞인 낱말이에요.' : '순우리말이에요.' }),
     el('div', { className: 'ex' }, el('span', { textContent: d.e }), sayBtn(`${d.w}. ${d.m}. ${d.e}`)));
 }
 function lookup(text) {
@@ -365,9 +365,17 @@ function renderCats() {
     const words = DICT.filter(d => d.c === c);
     const box = $('#catWords');
     box.hidden = false;
+    // 낱말이 많은 주제는 30개씩 보여 준다
+    let from = 0;
+    const chips = el('div', { className: 'chips' }), more = el('button', { className: 'big alt', id: 'catMore', textContent: '낱말 더 보기' });
+    const show = more.onclick = () => {
+      chips.append(...words.slice(from, from + 30).map(d => el('button', { className: 'chip', textContent: d.w, onclick: () => { $('#wordInp').value = d.w; lookup(d.w); window.scrollTo({ top: 0, behavior: 'smooth' }); } })));
+      from += 30;
+      more.hidden = from >= words.length;
+    };
     box.replaceChildren(
-      el('p', { className: 'cathead', textContent: `'${c}' 낱말 ${words.length}개 · 눌러서 뜻 보기` }),
-      el('div', { className: 'chips' }, ...words.map(d => el('button', { className: 'chip', textContent: d.w, onclick: () => { $('#wordInp').value = d.w; lookup(d.w); window.scrollTo({ top: 0, behavior: 'smooth' }); } }))));
+      el('p', { className: 'cathead', textContent: `'${c}' 낱말 ${words.length}개 · 눌러서 뜻 보기` }), chips, more);
+    show();
     box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   } })));
 }
@@ -572,11 +580,11 @@ async function boot() {
   $('#ver').textContent = '버전 ' + VERSION;
   $('#spellNote').textContent = '';
   const get = n => fetch(`data/${n}.json`).then(r => r.json());
-  const [dict, bank, hanja, story, sayings, reading, ja, zh, en, zhWords, jaWords, enWords] = await Promise.all(['dict', 'game-bank', 'hanja', 'hanja-story', 'sayings', 'reading', 'ja', 'zh', 'en', 'zh-words', 'ja-words', 'en-words'].map(get));
+  const [dict, bank, hanja, story, sayings, reading, ja, zh, en, zhWords, jaWords, enWords, dictWords] = await Promise.all(['dict', 'game-bank', 'hanja', 'hanja-story', 'sayings', 'reading', 'ja', 'zh', 'en', 'zh-words', 'ja-words', 'en-words', 'dict-words'].map(get));
   STORY = story;
-  DICT = dict;
   CHARS = new Map(allChars(dict, hanja).map(c => [c.ch, c]));
-  BANKS.ko = [...bank.filter(q => q.kind !== '한자'), ...makeWordQuestions(dict, bank), ...makeSayingQuestions(sayings), ...makeReadingQuestions('ko', reading.ko)];
+  DICT = withDict(dict, dictWords, CHARS);
+  BANKS.ko = [...bank.filter(q => q.kind !== '한자'), ...makeWordQuestions(DICT, bank), ...makeSayingQuestions(sayings), ...makeReadingQuestions('ko', reading.ko)];
   BANKS.hanja = hanjaBank(dict, hanja, sayings);
   for (const [k, data] of Object.entries({ ja: withWords(ja, jaWords, 'ja'), zh: withWords(zh, zhWords), en: withWords(en, enWords, 'en') })) {
     VOCAB[k] = vocab(k, data, dict);
